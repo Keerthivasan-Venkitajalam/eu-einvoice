@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+dist/
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+out/
+sbom.cdx.json
+coverage/
