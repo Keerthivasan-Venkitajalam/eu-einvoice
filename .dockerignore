@@ -1,0 +1,10 @@
+node_modules
+dist
+vendor
+tests
+*.db
+*.db-*
+.env
+.git
+.github
+out
