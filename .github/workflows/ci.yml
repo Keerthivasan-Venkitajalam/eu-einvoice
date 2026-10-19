@@ -1,0 +1,69 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Fetch official validation artefacts (CEN, Peppol, KoSIT, ANAF, KSeF, Mustang)
+        run: npm run rules
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Tests (with Mustang/veraPDF for Factur-X)
+        run: npm run test:coverage
+      - run: npm run build
+      - name: Smoke-test the bundle
+        run: |
+          PORT=8787 API_KEYS=ci DATABASE_PATH=$RUNNER_TEMP/ci.db NODE_ENV=production npm start &
+          for i in $(seq 1 20); do curl -fsS localhost:8787/health && break; sleep 0.5; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8787/v1/invoices)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'authorization: Bearer ci' localhost:8787/v1/invoices)" = 200
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t eu-einvoice:ci .
+      - name: Run the image hardened (read-only, no capabilities) and wait for its health check
+        run: |
+          docker run -d --name einv --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e API_KEYS=ci -p 8787:8787 eu-einvoice:ci
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' einv)" = healthy ] && break; sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' einv | grep -q healthy
+          curl -fsS localhost:8787/docs > /dev/null
+          test "$(docker exec einv id -un)" = node
+          docker stop einv
+          test "$(docker inspect -f '{{.State.ExitCode}}' einv)" = 0
