@@ -1,0 +1,25 @@
+# docker compose up -d   →  http://localhost:8787/docs
+# Put API_KEYS in a .env file next to this one (never commit it):
+#   API_KEYS=key-for-app-1,key-for-app-2
+services:
+  einvoice:
+    build: .
+    image: eu-einvoice:latest
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      API_KEYS: ${API_KEYS:?Set API_KEYS in .env}
+      MAX_BODY_BYTES: ${MAX_BODY_BYTES:-2097152}
+    volumes:
+      - einvoice-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  einvoice-data:
