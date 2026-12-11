@@ -1,6 +1,7 @@
 // Invoice Studio (served at /studio): compose an invoice, watch totals and rule
 // checks update as you type, preview UBL, CII or a Factur-X PDF, send it through
-// the configured channel and follow its delivery. One self-contained page: no
+// the configured channel and follow its delivery. Received invoices (UBL, CII or
+// Factur-X PDF) can be dropped in to be checked and opened in the editor. One self-contained page: no
 // third-party code, and it talks only to this server's own API.
 export const STUDIO_HTML = String.raw`<!doctype html>
 <html lang="en">
@@ -29,6 +30,16 @@ aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:
 .brand i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#34c759,#0a8f5c);color:#fff;font-style:normal;font-size:14px}
 .new{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:36px;border:0;border-radius:10px;background:var(--fill2);font-weight:600;cursor:pointer}
 .new:hover{background:color-mix(in srgb,var(--fill2) 70%,var(--blue) 12%)}
+.nav2{margin-top:-6px;background:transparent;color:var(--blue)}.nav2:hover{background:var(--fill)}
+.drop{display:grid;place-items:center;gap:10px;text-align:center;padding:64px 32px;border-radius:20px;border:2px dashed var(--fill2);background:var(--card);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.drop:hover,.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.drop.over{transform:scale(1.01)}
+.drop .ico{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.drop .ico svg{width:28px;height:28px}
+.drop b{font-size:18px;letter-spacing:-.015em}.drop span{color:var(--muted);max-width:460px}
+.drop.small{padding:18px 24px;grid-auto-flow:column;justify-content:start;text-align:left;gap:14px;margin-bottom:18px}
+.drop.small .ico{width:40px;height:40px;border-radius:12px}.drop.small .ico svg{width:20px;height:20px}.drop.small b{font-size:15px}.drop.small span{font-size:13px}
+.issues .static{padding:9px 10px;font-size:13px;line-height:1.4}
 aside h6{margin:6px 8px 0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 #sent{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
 #sent li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:10px 1fr auto;gap:2px 10px;align-items:center;width:100%;padding:9px 10px;border-radius:10px;cursor:pointer}
@@ -154,6 +165,7 @@ display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:99px;co
 <aside>
   <div class="brand"><i aria-hidden="true">€</i>Invoice Studio</div>
   <button class="new" id="new" type="button"><span aria-hidden="true">＋</span> New invoice</button>
+  <button class="new nav2" id="check-nav" type="button"><span aria-hidden="true">✓</span> Check an invoice</button>
   <h6>Sent</h6>
   <ul id="sent" aria-label="Sent invoices"></ul>
   <div class="foot">
@@ -217,8 +229,26 @@ display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:99px;co
     </div>
     <div class="grid">
       <div><div class="card"><h2>Delivery</h2><ol class="timeline" id="timeline"></ol></div>
-        <div class="card" id="doc" hidden><h2>Document <small id="doc-syntax"></small></h2><div class="doc-parties" id="doc-parties"></div><table class="doc-lines" id="doc-lines"></table><div class="doc-total" id="doc-total"></div></div></div>
+        <div id="doc"></div></div>
       <div class="card"><h2>Details</h2><dl class="facts" id="facts"></dl></div>
+    </div>
+  </section>
+
+  <section id="check" hidden>
+    <div class="top">
+      <div class="title"><p class="eyebrow" id="c-eyebrow">Inbound</p><h1 id="c-title">Check an invoice</h1></div>
+      <span class="state" id="c-state" hidden></span>
+      <button class="btn plain" id="c-edit" type="button" hidden>Open in editor</button>
+    </div>
+    <label class="drop" id="drop">
+      <input type="file" id="c-file" accept=".xml,.pdf,application/xml,text/xml,application/pdf" hidden>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <b>Drop a UBL, CII or Factur-X invoice</b>
+      <span>or click to choose a file. It is checked against the EN 16931, Peppol and country rules, and every stated total is recomputed.</span>
+    </label>
+    <div class="grid" id="c-result" hidden>
+      <div><div id="c-doc"></div><div class="card" id="c-pdf" hidden><h2>PDF</h2><div class="preview"><iframe id="c-frame" title="Received PDF"></iframe></div></div></div>
+      <div class="card"><h2>Checks</h2><ul class="issues" id="c-issues"></ul><dl class="facts" id="c-facts" style="margin-top:16px"></dl></div>
     </div>
   </section>
 </main>
@@ -526,7 +556,7 @@ async function openDetail(id) {
   const res = await api('/v1/invoices/' + encodeURIComponent(id));
   if (!res.ok) return toast('Could not open that invoice');
   const d = await res.json();
-  $('#compose').hidden = true; $('#detail').hidden = false;
+  show('detail');
   $('#d-number').textContent = d.number;
   $('#d-eyebrow').textContent = (d.documentType === 'credit-note' ? 'Credit note' : 'Invoice') + ' · ' + (d.channel || 'peppol').toUpperCase();
   const final = d.status === 'delivered' || d.status === 'failed';
@@ -540,7 +570,7 @@ async function openDetail(id) {
   const facts = [['Status', d.status], ['From', d.sender], ['To', d.receiver], ['Channel', (d.channel || 'peppol').toUpperCase()], ['Created', new Date(d.createdAt).toLocaleString()], ['Transport id', d.transportId], ['Invoice id', d.id]];
   if (d.businessStatus) facts.splice(1, 0, ['Buyer response', d.businessStatus.code + ' · ' + d.businessStatus.meaning]);
   $('#facts').replaceChildren(...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]));
-  if (id !== shownDoc) { shownDoc = id; $('#doc').hidden = true; loadDocument(id); }
+  if (id !== shownDoc) { shownDoc = id; $('#doc').replaceChildren(); loadDocument(id); }
   $('#d-ubl').onclick = async () => { const r = await api('/v1/invoices/' + encodeURIComponent(id) + '/ubl'); if (r.ok) save(await r.blob(), d.number + '.xml'); };
   loadSent();
   if (!final) poll = setTimeout(() => current === id && !$('#detail').hidden && openDetail(id), 1500);
@@ -553,24 +583,92 @@ async function loadDocument(id) {
   const parsed = await api('/v1/inbound/parse', { body: await xml.blob(), headers: { 'content-type': 'application/xml' } });
   if (!parsed.ok || id !== current) return;
   const { invoice: d, syntax } = await parsed.json();
+  $('#doc').replaceChildren(await documentCard(d, syntax));
+}
+
+// One invoice as a card: parties, lines and the amount due. Line nets and the
+// total come from the engine (exact decimals), not from browser arithmetic.
+const SYNTAX = { ubl: 'UBL', cii: 'CII', facturx: 'Factur-X' };
+const syntaxLabel = (x) => SYNTAX[String(x || '').toLowerCase()] || String(x || '').toUpperCase();
+const profileLabel = (p) => (PROFILES.find((x) => x[0] === p) || [p, p])[1];
+async function documentCard(d, syntax) {
   const cur = d.currency || 'EUR';
   const m = (v) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(Number(v)); } catch { return v + ' ' + cur; } };
-  const who = (p) => h('div', {}, h('b', { text: p.name }), h('div', { class: 'm', text: [p.vatId, p.address && [p.address.city, p.address.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }));
-  $('#doc-syntax').textContent = String(syntax || '').toUpperCase() + (d.issueDate ? ' · issued ' + d.issueDate : '');
-  $('#doc-parties').replaceChildren(who(d.seller), who(d.buyer));
-  // Line nets and the total come from the engine (exact decimals), not from browser arithmetic.
+  const who = (p) => h('div', {}, h('b', { text: (p && p.name) || '—' }),
+    h('div', { class: 'm', text: p ? [p.vatId, p.address && [p.address.city, p.address.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : '' }));
   const checked = await api('/v1/invoices/validate', { json: d }).then((r) => r.json()).catch(() => null);
   const t = checked && checked.totals;
-  $('#doc-lines').replaceChildren(
-    h('tr', {}, h('th', { text: 'Item' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Price' }), h('th', { class: 'r', text: 'VAT' }), h('th', { class: 'r', text: 'Net' })),
-    ...d.lines.map((l, i) => h('tr', {}, h('td', { text: l.name }), h('td', { class: 'r', text: l.quantity }), h('td', { class: 'r', text: m(l.unitPrice) }),
-      h('td', { class: 'r', text: l.vat ? l.vat.category + (l.vat.rate != null ? ' ' + l.vat.rate + '%' : '') : '' }),
-      h('td', { class: 'r', text: t && t.lines[i] ? m(t.lines[i].net) : '' }))));
-  $('#doc-total').replaceChildren(h('span', { class: 'm', text: 'Total due' }), h('b', { text: t ? m(t.payable) : '' }));
-  $('#doc').hidden = false;
+  const lines = d.lines || [];
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Document ', h('small', { text: [syntaxLabel(syntax), d.number, d.issueDate && 'issued ' + d.issueDate].filter(Boolean).join(' · ') })),
+    h('div', { class: 'doc-parties' }, who(d.seller), who(d.buyer)),
+    h('table', { class: 'doc-lines' },
+      h('tr', {}, h('th', { text: 'Item' }), h('th', { class: 'r', text: 'Qty' }), h('th', { class: 'r', text: 'Price' }), h('th', { class: 'r', text: 'VAT' }), h('th', { class: 'r', text: 'Net' })),
+      ...lines.map((l, i) => h('tr', {}, h('td', { text: l.name }), h('td', { class: 'r', text: l.quantity }), h('td', { class: 'r', text: m(l.unitPrice) }),
+        h('td', { class: 'r', text: l.vat ? l.vat.category + (l.vat.rate != null ? ' ' + l.vat.rate + '%' : '') : '' }),
+        h('td', { class: 'r', text: t && t.lines[i] ? m(t.lines[i].net) : '—' })))),
+    h('div', { class: 'doc-total' }, h('span', { class: 'm', text: t ? 'Total due' : 'Total due (not computed: the invoice has errors)' }), h('b', { text: t ? m(t.payable) : '' })));
 }
-function showCompose() { current = ''; clearTimeout(poll); $('#detail').hidden = true; $('#compose').hidden = false; loadSent(); }
+
+function show(view) {
+  for (const v of ['compose', 'detail', 'check']) $('#' + v).hidden = v !== view;
+  $('#check-nav').setAttribute('aria-current', view === 'check' ? 'true' : 'false');
+}
+function showCompose() { current = ''; clearTimeout(poll); show('compose'); loadSent(); }
 $('#d-back').addEventListener('click', showCompose);
+
+// ---- checking received invoices --------------------------------------------------------
+let received = null;
+let receivedPdf = '';
+$('#check-nav').addEventListener('click', () => { current = ''; clearTimeout(poll); show('check'); loadSent(); });
+const drop = $('#drop');
+for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); });
+for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) checkFile(f); });
+$('#c-file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) checkFile(f); e.target.value = ''; });
+async function checkFile(file) {
+  const bytes = await file.arrayBuffer();
+  const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+  const type = pdf ? 'application/pdf' : 'application/xml';
+  $('#c-title').textContent = file.name;
+  $('#c-eyebrow').textContent = 'Checking…';
+  const [vr, pr] = await Promise.all([
+    api('/v1/inbound/validate', { body: bytes, headers: { 'content-type': type } }),
+    api('/v1/inbound/parse', { body: bytes, headers: { 'content-type': type } }),
+  ]);
+  const v = await vr.json().catch(() => ({ valid: false, errors: [{ rule: 'HTTP', path: '', message: vr.statusText }], warnings: [] }));
+  const parsed = pr.ok ? await pr.json() : null;
+  received = parsed && parsed.invoice;
+  const errors = v.errors || [], warnings = v.warnings || [];
+  const syntax = (v.facturxProfile ? 'Factur-X ' + v.facturxProfile : syntaxLabel(v.syntax || (parsed && parsed.syntax))) || 'Unknown';
+  $('#c-eyebrow').textContent = 'Received · ' + syntax;
+  const st = $('#c-state');
+  st.hidden = false;
+  st.textContent = v.valid ? (warnings.length ? 'Valid · ' + warnings.length + ' note' + (warnings.length > 1 ? 's' : '') : 'Valid') : errors.length + ' to fix';
+  st.className = 'state ' + (v.valid ? 'ok' : 'bad');
+  $('#c-edit').hidden = !received;
+  $('#c-issues').replaceChildren(...(errors.length || warnings.length
+    ? errors.map((x) => Object.assign({ level: 'err' }, x)).concat(warnings.map((x) => Object.assign({ level: 'warn' }, x))).map((x) =>
+      h('li', { class: x.level + ' static' }, h('span', { class: 'rule', text: x.rule }), x.message, x.path ? h('span', { class: 'p', text: x.path }) : null))
+    : [h('li', { class: 'ready' }, h('span', { text: '✓' }), h('span', { text: 'Every rule passes, and the stated totals match the lines to the cent.' }))]));
+  const kb = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' kB');
+  const facts = [['File', file.name], ['Size', kb(file.size)], ['Syntax', syntax], ['Specification', v.profile ? profileLabel(v.profile) : (parsed && parsed.customizationId) || '—']];
+  $('#c-facts').replaceChildren(...facts.flatMap(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]));
+  $('#c-doc').replaceChildren(received ? await documentCard(received, parsed.syntax) : h('div', { class: 'card' }, h('h2', { text: 'Document' }), h('p', { class: 'msg', text: 'This file could not be read as an invoice.' })));
+  if (receivedPdf) URL.revokeObjectURL(receivedPdf);
+  receivedPdf = pdf ? URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) : '';
+  $('#c-pdf').hidden = !pdf;
+  if (pdf) $('#c-frame').src = receivedPdf;
+  $('#c-result').hidden = false;
+  drop.classList.add('small');
+}
+$('#c-edit').addEventListener('click', () => {
+  if (!received) return;
+  inv = JSON.parse(JSON.stringify(received));
+  if (!Array.isArray(inv.lines)) inv.lines = [];
+  fill(); renderLines(); showCompose(); changed();
+  toast('Opened ' + (inv.number || 'the invoice') + ' in the editor');
+});
 
 let toastTimer = 0;
 function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
