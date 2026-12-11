@@ -65,6 +65,9 @@ export const DOCS_HTML = `<!doctype html>
   .placeholder { color: var(--muted); }
   footer { margin-top: 96px; color: var(--muted); font-size: 13px; border-top: .5px solid var(--hair); padding-top: 18px; }
   a { color: var(--blue); text-decoration: none; } a:hover { text-decoration: underline; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 30px 0 0; }
+  .cta .button { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 980px; background: var(--blue); color: #fff; font-weight: 600; font-size: 16px; }
+  .cta .button:hover { text-decoration: none; filter: brightness(1.08); }
 </style>
 </head>
 <body>
@@ -72,6 +75,7 @@ export const DOCS_HTML = `<!doctype html>
   <p class="eyebrow">Peppol BIS 3.0 · XRechnung 3.0 · Factur-X · RO e-Factura · KSeF</p>
   <h1>E-invoicing,<br>without the XML.</h1>
   <p class="lede">Send a simple JSON invoice. Get back validated UBL, every total computed to the cent, and errors that say exactly what to fix.</p>
+  <p class="cta"><a class="button" href="/studio">Open Invoice Studio</a><a href="/openapi.json">OpenAPI 3.1 schema ›</a></p>
   <ul class="facts">
     <li>UBL 2.1</li><li>CII D16B</li><li>Factur-X PDF/A-3 (all profiles)</li><li>CIUS-RO (ANAF)</li><li>KSeF FA(3)</li><li>CEN EN 16931 rules</li><li>Peppol rules</li><li>XRechnung (KoSIT)</li><li>Belgian KBO/BCE</li><li>Exact decimals</li>
   </ul>

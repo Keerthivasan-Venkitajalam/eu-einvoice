@@ -5,6 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 import { DOCS_HTML } from './docs';
+import { STUDIO_HTML } from './studio';
 import { computeTotals } from './calc';
 import { centsFrom, formatCents } from './decimal';
 import { isBelgianEnterpriseNumber, isBelgianVat, smlHostname } from './identifiers';
@@ -128,6 +129,14 @@ export function createApp({
     // The docs page loads no third-party code; allow only what it needs.
     c.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:");
     return c.html(DOCS_HTML);
+  });
+  app.get('/studio', (c) => {
+    // Same rule as the docs page, plus blob: frames for the Factur-X PDF preview.
+    c.header(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; frame-src blob:",
+    );
+    return c.html(STUDIO_HTML);
   });
 
   app.use('/v1/*', async (c, next) => {
