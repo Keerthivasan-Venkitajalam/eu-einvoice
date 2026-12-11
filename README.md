@@ -25,6 +25,18 @@ Open `/studio` on any running server for a working front end to the API. Fill in
 
 **Send** goes through the configured channel with an idempotency key. The page then follows the delivery live (queued, sent, delivered) and shows the stored document read back through the engine's own parser. The draft is kept in your browser, and the invoice number advances after each send.
 
+**Check an invoice** works the other way round. Drop in a received UBL, CII or Factur-X PDF and the Studio shows:
+- the verdict, with every rule issue;
+- the document as the parser read it;
+- every stated total, recomputed from the lines.
+
+Below, a CII file whose amount due was changed by 18 euros is caught by BR-CO-16. **Open in editor** loads a received invoice into the form, so it can be corrected and generated again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/studio-check-dark.png">
+  <img alt="Checking a received CII invoice: the amount due was changed, and rule BR-CO-16 reports that 2486.56 does not match the 2468.56 the lines add up to" src="docs/studio-check-light.png" width="900">
+</picture>
+
 The Studio is one self-contained page under a strict Content-Security-Policy. It loads nothing from other sites and only calls this server's API.
 
 ## What is verified
