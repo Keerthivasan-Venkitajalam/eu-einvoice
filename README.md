@@ -14,6 +14,19 @@ JSON in, validated **EN 16931** e-invoices out, in every format the 2026 EU mand
 
 Clients send one simple JSON invoice; the engine computes every total and the VAT breakdown with exact decimal arithmetic, checks the business rules for the chosen profile, and emits documents that pass the official validation artefacts.
 
+### Invoice Studio
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/studio-dark.png">
+  <img alt="Invoice Studio: an invoice form with live totals, a passing rule check and a UBL preview" src="docs/studio-light.png" width="900">
+</picture>
+
+Open `/studio` on any running server for a working front end to the API. Fill in an invoice and the totals, VAT breakdown and every business rule update as you type. Each problem links to the field it is about, and the field turns red. You can preview the result as UBL, CII or a Factur-X PDF, then copy or download it.
+
+**Send** goes through the configured channel with an idempotency key. The page then follows the delivery live (queued, sent, delivered) and shows the stored document read back through the engine's own parser. The draft is kept in your browser, and the invoice number advances after each send.
+
+The Studio is one self-contained page under a strict Content-Security-Policy. It loads nothing from other sites and only calls this server's API.
+
 ## What is verified
 
 The test suite (251 tests) checks generated invoices against the official artefacts, not just against itself:
@@ -66,6 +79,7 @@ Every invoice body may carry `"profile": "peppol" | "xrechnung" | "en16931"` (de
 | GET | `/v1/participants/{scheme:id}?lookup=true` | Identifier check; with `lookup`, a live Peppol SML/SMP query |
 | GET | `/openapi.json` | OpenAPI 3.1 description |
 | GET | `/docs` | Docs page with a live validation playground (no third-party scripts) |
+| GET | `/studio` | Invoice Studio: compose, validate, preview, send and track invoices (no third-party scripts) |
 
 Errors carry the rule id, a JSON path and a readable message:
 
@@ -80,7 +94,7 @@ Example request body: see `tests/fixtures.ts` (`domestic`). Exemption texts for 
 
 ```bash
 npm install
-npm run dev                     # http://localhost:8787/docs (open API, in-memory store)
+npm run dev                     # http://localhost:8787/studio and /docs (open API, in-memory store)
 npm run rules                   # one-time: fetch CEN rules (UBL+CII), UBL and CII XSDs, Peppol and KoSIT Schematrons, Mustang into vendor/
 npx tsx scripts/samples.ts      # sample UBL, CII, XRechnung, Factur-X, CIUS-RO and FA(3) files in out/
 npm test
@@ -122,6 +136,7 @@ src/transport.ts    Access Point interface + sandbox
 src/store.ts        sent-invoice store: SQLite (node:sqlite) or memory
 src/app.ts          HTTP API (Hono): auth, idempotency, limits, logging
 src/docs.ts         self-contained docs page and playground
+src/studio.ts       Invoice Studio, the self-contained web front end
 src/server.ts       configuration from the environment, graceful shutdown
 ```
 
