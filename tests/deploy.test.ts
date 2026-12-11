@@ -182,6 +182,29 @@ describe('production API behaviour', () => {
     const html = await res.text();
     expect(html).toContain('<title>E-invoicing API</title>');
     expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=["']https?:/);
+    expect(html).toContain('href="/studio"');
+  });
+
+  it('serves Invoice Studio: self-contained, strict CSP, and only calls routes that exist', async () => {
+    const res = await app.request('/studio');
+    expect(res.status).toBe(200);
+    const csp = res.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).toContain('frame-src blob:');
+    const html = await res.text();
+    expect(html).toContain('<title>Invoice Studio</title>');
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3\.org)/);
+    const script = html.match(/<script>([\s\S]*)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    // Every API path the page uses is answered by this app (an unknown route would be a JSON 404).
+    const paths = [...new Set([...script.matchAll(/'(\/v1\/[\w/-]+)/g)].map((m) => m[1].replace(/\/$/, '')))];
+    expect(paths.length).toBeGreaterThan(6);
+    for (const p of paths) {
+      const post = /validate|ubl$|cii|facturx|send|parse/.test(p);
+      const r = await app.request(p, { method: post ? 'POST' : 'GET', headers: auth, body: post ? '{}' : undefined });
+      expect([p, r.status === 404 ? await r.text() : 'ok']).toEqual([p, 'ok']);
+    }
   });
 });
 
