@@ -1,7 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { deliveryDateWarnings, FACTURX_PROFILES, toCii } from '../src/cii';
@@ -9,6 +5,7 @@ import { toFacturX } from '../src/facturx';
 import { SandboxAccessPoint } from '../src/transport';
 import { facturxXsd } from './conformance';
 import { domestic, exempt, exportG, facturx, intraCommunity, notSubject, reverseCharge } from './fixtures';
+import { MUSTANG, mustangReport } from './mustang';
 
 describe.each(FACTURX_PROFILES)('Factur-X profile %s', (profile) => {
   it('is valid against the profile XSD', async () => {
@@ -23,25 +20,11 @@ it('MINIMUM keeps only document-level data', () => {
   expect(xml).toContain('<ram:DuePayableAmount>2391.55</ram:DuePayableAmount>');
 });
 
-const jar = join(import.meta.dirname, '..', 'vendor', 'Mustang-CLI-2.26.0.jar');
-const java = (() => {
-  try {
-    execFileSync('java', ['-version'], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-})();
-describe.runIf(java && existsSync(jar))('Mustang', () => {
+describe.runIf(MUSTANG)('Mustang', () => {
   it.each(FACTURX_PROFILES)(
     '%s passes PDF/A-3b and the profile rules',
     async (profile) => {
-      const file = join(mkdtempSync(join(tmpdir(), 'fx-')), 'invoice.pdf');
-      writeFileSync(file, (await toFacturX(domestic, { profile })).pdf);
-      const out = execFileSync('java', ['-jar', jar, '--action', 'validate', '--source', file, '--no-notices'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
+      const out = mustangReport((await toFacturX(domestic, { profile })).pdf);
       expect(out).toContain('isCompliant=true');
       expect(out).toMatch(/<failed>0<\/failed>/);
       expect(out).toMatch(/<\/xml>\s*<summary status="valid"\/>/);
@@ -50,17 +33,12 @@ describe.runIf(java && existsSync(jar))('Mustang', () => {
   );
 });
 
-describe.runIf(java && existsSync(jar))('Mustang, text the fonts cannot draw', () => {
+describe.runIf(MUSTANG)('Mustang, text the fonts cannot draw', () => {
   it('stays PDF/A-3b compliant with CJK, emoji and combining characters', async () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'fx-')), 'invoice.pdf');
     const inv = { ...domestic, note: '漢字のメモ 🙂 — Ǆ ẞ', lines: [{ ...domestic.lines[0], name: 'Workshop 研修 🎨', description: 'été ✓' }] };
     const { pdf, xml } = await toFacturX(inv);
     expect(xml).toContain('Workshop 研修 🎨');
-    writeFileSync(file, pdf);
-    const out = execFileSync('java', ['-jar', jar, '--action', 'validate', '--source', file, '--no-notices'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    const out = mustangReport(pdf);
     expect(out).toContain('isCompliant=true');
   }, 120_000);
 });
@@ -102,16 +80,11 @@ describe('Factur-X 1.09 rules', () => {
     const inv = exempted[name as keyof typeof exempted];
     expect(await facturxXsd(toCii({ ...inv, profile: 'en16931' }, { facturx: 'EXTENDED' }).xml, 'EXTENDED')).toEqual([]);
   });
-  it.runIf(java && existsSync(jar)).each(Object.keys(exempted))(
+  it.runIf(MUSTANG).each(Object.keys(exempted))(
     'EXTENDED %s passes the 1.09 exemption-reason rules (BR-FXEXT-*-08rev)',
     async (name) => {
       const inv = exempted[name as keyof typeof exempted];
-      const file = join(mkdtempSync(join(tmpdir(), 'fx-')), 'invoice.pdf');
-      writeFileSync(file, (await toFacturX({ ...inv, delivery: { ...inv.delivery, date: inv.issueDate } }, { profile: 'EXTENDED' })).pdf);
-      const out = execFileSync('java', ['-jar', jar, '--action', 'validate', '--source', file, '--no-notices'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
+      const out = mustangReport((await toFacturX({ ...inv, delivery: { ...inv.delivery, date: inv.issueDate } }, { profile: 'EXTENDED' })).pdf);
       expect(out).not.toMatch(/08rev/);
       // With a delivery date there is nothing left to warn about.
       expect(out).toMatch(/<failed>0<\/failed>/);
