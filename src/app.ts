@@ -113,7 +113,8 @@ export function createApp({
       ms: Math.round(performance.now() - start),
     });
   });
-  app.use('/v1/*', bodyLimit({ maxSize: maxBodyBytes, onError: (c) => c.json({ error: `Request body larger than ${maxBodyBytes} bytes` }, 413) }));
+  if (Number.isFinite(maxBodyBytes))
+    app.use('/v1/*', bodyLimit({ maxSize: maxBodyBytes, onError: (c) => c.json({ error: `Request body larger than ${maxBodyBytes} bytes` }, 413) }));
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "node scripts/build.mjs",
+    "build:demo": "node scripts/build-demo.mjs",
     "start": "node --disable-warning=ExperimentalWarning --enable-source-maps dist/server.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

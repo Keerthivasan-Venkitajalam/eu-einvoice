@@ -168,7 +168,7 @@ display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:99px;co
   <button class="new nav2" id="check-nav" type="button"><span aria-hidden="true">✓</span> Check an invoice</button>
   <h6>Sent</h6>
   <ul id="sent" aria-label="Sent invoices"></ul>
-  <div class="foot">
+  <div class="foot" data-server>
     <input class="in" id="key" type="password" placeholder="API key" autocomplete="off" aria-label="API key">
     <a href="/docs">API documentation</a>
   </div>
@@ -212,7 +212,7 @@ display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:99px;co
           <fieldset class="seg" style="border:0;margin:0 0 12px;padding:2px" aria-label="Output format">
             <label><input type="radio" name="fmt" value="ubl" checked><span>UBL</span></label>
             <label><input type="radio" name="fmt" value="cii"><span>CII</span></label>
-            <label><input type="radio" name="fmt" value="facturx"><span>Factur-X PDF</span></label>
+            <label data-server><input type="radio" name="fmt" value="facturx"><span>Factur-X PDF</span></label>
           </fieldset>
           <div class="preview" id="preview"><div class="msg">Valid invoices preview here.</div></div>
           <div class="out-actions"><button class="btn plain" id="copy" type="button" disabled>Copy</button><button class="btn plain" id="download" type="button" disabled>Download</button></div>
