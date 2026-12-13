@@ -1,7 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { toCii } from '../src/cii';
 import { toFacturX } from '../src/facturx';
@@ -9,6 +5,7 @@ import { extractInvoiceXml, parseAny, parseCii } from '../src/parse-cii';
 import { parseUbl } from '../src/parse';
 import { ALL_VALID, domestic, facturx, xrechnung } from './fixtures';
 import { normalised } from './normalise';
+import { MUSTANG, mustangReport } from './mustang';
 
 describe.each(Object.entries({ ...ALL_VALID, xrechnung }))('CII round trip: %s', (_name, invoice) => {
   it('parses back to the same invoice', () => {
@@ -51,25 +48,10 @@ describe('Factur-X', () => {
   });
 
   // Mustang (the ZUGFeRD reference validator, with veraPDF) when Java and the jar are available.
-  const jar = join(import.meta.dirname, '..', 'vendor', 'Mustang-CLI-2.26.0.jar');
-  const java = (() => {
-    try {
-      execFileSync('java', ['-version'], { stdio: 'ignore' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-  it.skipIf(!java || !existsSync(jar))(
+  it.skipIf(!MUSTANG)(
     'passes Mustang: PDF/A-3b (veraPDF) and the Factur-X EN 16931 rules',
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'fx-'));
-      const file = join(dir, 'invoice.pdf');
-      writeFileSync(file, (await toFacturX(domestic)).pdf);
-      const out = execFileSync('java', ['-jar', jar, '--action', 'validate', '--source', file, '--no-notices'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
+      const out = mustangReport((await toFacturX(domestic)).pdf);
       expect(out).toContain('isCompliant=true');
       expect(out).toMatch(/<failed>0<\/failed>/);
       expect(out).toMatch(/<\/xml>\s*<summary status="valid"\/>/);
