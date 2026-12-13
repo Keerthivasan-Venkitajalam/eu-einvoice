@@ -55,7 +55,7 @@ export const OPENAPI = {
   openapi: '3.1.0',
   info: {
     title: 'EU e-invoicing engine',
-    version: '1.3.0',
+    version: '1.4.0',
     description:
       "JSON in, validated e-invoices out: Peppol BIS Billing 3.0, XRechnung 3.0 (UBL or CII), Factur-X / ZUGFeRD PDFs (all five profiles), RO e-Factura (CIUS-RO) and Poland's KSeF FA(3). Sending over Peppol, to ANAF (Romania) or to KSeF (Poland). Totals and VAT breakdown are computed with exact decimal arithmetic. Inbound UBL, CII and Factur-X documents are parsed and checked.",
   },
