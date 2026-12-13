@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Invoice Studio at `/studio`: a web front end for the API. The form for parties, lines and payment updates totals, the VAT breakdown and every rule check as you type; each issue links to its field. It previews UBL, CII and Factur-X PDFs, sends with an idempotency key, follows delivery live, and shows sent documents read back through the parser. It is one self-contained page under a strict Content-Security-Policy, with light and dark themes and a phone layout.
 - The docs page links to the Studio.
+- `npm run build:demo`: the Studio as one static HTML file with the engine compiled in. No server and no network requests; output is byte-identical to the server's for every fixture (tested).
 - Studio: **Check an invoice**. Drop in a received UBL, CII or Factur-X PDF to see the verdict, every rule issue, the parsed document and the recomputed totals; **Open in editor** loads it into the form.
 
 ## [1.3.0] - 2026-10-17

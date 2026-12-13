@@ -39,9 +39,13 @@ Below, a CII file whose amount due was changed by 18 euros is caught by BR-CO-16
 
 The Studio is one self-contained page under a strict Content-Security-Policy. It loads nothing from other sites and only calls this server's API.
 
+#### The Studio without a server
+
+`npm run build:demo` writes `dist/studio-demo.html`: the same Studio with the engine compiled into the page. It is one file of about 670 kB that makes no network requests, so you can open it from disk or put it on any static host. Composing, rule checks, UBL, CII, checking received files (Factur-X PDFs included) and sandbox sending all work. Only generating Factur-X PDFs still needs the server. A test checks that it returns byte-identical results to the server for every invoice in the fixtures.
+
 ## What is verified
 
-The test suite (251 tests) checks generated invoices against the official artefacts, not just against itself:
+The test suite (255 tests) checks generated invoices against the official artefacts, not just against itself:
 
 | Check | Source |
 |---|---|
@@ -149,6 +153,7 @@ src/store.ts        sent-invoice store: SQLite (node:sqlite) or memory
 src/app.ts          HTTP API (Hono): auth, idempotency, limits, logging
 src/docs.ts         self-contained docs page and playground
 src/studio.ts       Invoice Studio, the self-contained web front end
+src/demo.ts         the API inside the page, for the serverless build (scripts/build-demo.mjs)
 src/server.ts       configuration from the environment, graceful shutdown
 ```
 
