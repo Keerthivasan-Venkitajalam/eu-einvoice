@@ -28,6 +28,13 @@ describe('browser build of the Studio', () => {
     expect(page.match(/<script>/g)).toHaveLength(2);
   });
 
+  it('never touches browser storage outside a try (blocked storage must not break the page)', () => {
+    const studio = page.slice(page.lastIndexOf('<script>'));
+    // Passing window.sessionStorage as an argument throws before any try in the callee.
+    expect(studio).not.toMatch(/[(,]\s*(?:window\.)?(?:local|session)Storage\b/);
+    expect(studio.match(/window\[area\]/g)).toHaveLength(2);
+  });
+
   it('answers exactly like the server for every fixture', async () => {
     expect(invoices.length).toBeGreaterThan(5);
     for (const [name, invoice] of invoices) {
