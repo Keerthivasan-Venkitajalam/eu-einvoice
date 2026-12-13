@@ -270,9 +270,11 @@ const h = (tag, attrs, ...kids) => {
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
   return el;
 };
+// Storage can be missing or blocked (a sandboxed frame, strict privacy settings): even
+// reading window.sessionStorage throws there, so look it up inside the try.
 const store = {
-  get(k, area) { try { return (area || localStorage).getItem(k); } catch { return null; } },
-  set(k, v, area) { try { (area || localStorage).setItem(k, v); } catch {} },
+  get(k, area = 'localStorage') { try { return window[area].getItem(k); } catch { return null; } },
+  set(k, v, area = 'localStorage') { try { window[area].setItem(k, v); } catch {} },
 };
 
 // ---- invoice state -------------------------------------------------------
@@ -373,8 +375,8 @@ $('#new').addEventListener('click', () => { inv = template(); fill(); renderLine
 
 // ---- API -------------------------------------------------------------------
 const keyBox = $('#key');
-keyBox.value = store.get('studio.key', sessionStorage) || '';
-keyBox.addEventListener('change', () => { store.set('studio.key', keyBox.value, sessionStorage); $('#auth').hidden = true; changed(); loadSent(); });
+keyBox.value = store.get('studio.key', 'sessionStorage') || '';
+keyBox.addEventListener('change', () => { store.set('studio.key', keyBox.value, 'sessionStorage'); $('#auth').hidden = true; changed(); loadSent(); });
 async function api(path, opts = {}) {
   const headers = Object.assign({}, opts.headers);
   if (keyBox.value) headers.authorization = 'Bearer ' + keyBox.value;
