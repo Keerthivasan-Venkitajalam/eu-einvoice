@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
 - `npm run build:demo`: the Studio as one static HTML file with the engine compiled in. No server and no network requests; output is byte-identical to the server's for every fixture (tested).
 - Studio: **Check an invoice**. Drop in a received UBL, CII or Factur-X PDF to see the verdict, every rule issue, the parsed document and the recomputed totals; **Open in editor** loads it into the form.
 
+### Changed
+- Tests that call the Mustang validator share one helper with a small, bounded Java heap. Under memory pressure they used to fail or be silently skipped; now a Java that cannot start is reported with its own message.
+
 ## [1.3.0] - 2026-10-17
 
 ### Added

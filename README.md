@@ -45,7 +45,7 @@ The Studio is one self-contained page under a strict Content-Security-Policy. It
 
 ## What is verified
 
-The test suite (255 tests) checks generated invoices against the official artefacts, not just against itself:
+The test suite (256 tests) checks generated invoices against the official artefacts, not just against itself:
 
 | Check | Source |
 |---|---|
