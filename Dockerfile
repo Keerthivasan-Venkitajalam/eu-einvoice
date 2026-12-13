@@ -5,7 +5,8 @@ FROM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
-COPY scripts/build.mjs ./scripts/build.mjs
+COPY LICENSE ./
+COPY scripts/build.mjs scripts/licenses.mjs ./scripts/
 COPY src ./src
 RUN node scripts/build.mjs
 
@@ -15,7 +16,7 @@ ENV NODE_ENV=production \
     PORT=8787 \
     DATABASE_PATH=/data/einvoice.db
 WORKDIR /app
-COPY --from=build /src/dist/server.mjs /src/dist/server.mjs.map ./
+COPY --from=build /src/dist/server.mjs /src/dist/server.mjs.map /src/dist/licenses.txt ./
 # Fonts (Inter, OFL) and the sRGB profile (CC0) for Factur-X PDFs.
 COPY assets ./assets
 RUN mkdir -p /data && chown node:node /data
