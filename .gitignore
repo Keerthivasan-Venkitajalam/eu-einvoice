@@ -1,5 +1,7 @@
 node_modules/
-vendor/
+vendor/*
+# The KSeF schemas and documents (MIT, Ministry of Finance) are small and have no stable download, so they are kept here.
+!vendor/ksef/
 dist/
 *.log
 *.db
