@@ -1,4 +1,25 @@
-# EU e-invoicing engine
+<div align="center">
+
+# eu-einvoice
+
+### One JSON invoice, every format the EU mandates
+
+Peppol BIS, XRechnung, Factur-X/ZUGFeRD, Romania's CIUS-RO and Poland's KSeF FA(3), checked against the official validators, with an Invoice Studio front end.
+
+[![version](https://img.shields.io/badge/version-1.4.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![license](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![EN 16931](https://img.shields.io/badge/EN%2016931-validated-003399?style=for-the-badge)](#what-is-verified)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](DEPLOY.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/eu-einvoice/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/actions/workflows/ci.yml)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Keerthivasan-Venkitajalam/eu-einvoice)
+
+[Studio](#invoice-studio) • [Verified](#what-is-verified) • [API](#api) • [Run](#run) • [Limits](#what-this-is-not-yet)
+
+</div>
+
+---
 
 JSON in, validated **EN 16931** e-invoices out, in every format the 2026 EU mandates use:
 
