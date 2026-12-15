@@ -13,7 +13,7 @@ Peppol BIS, XRechnung, Factur-X/ZUGFeRD, Romania's CIUS-RO and Poland's KSeF FA(
 [![EN 16931](https://img.shields.io/badge/EN%2016931-validated-003399?style=for-the-badge)](#what-is-verified)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](DEPLOY.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/eu-einvoice/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/actions/workflows/ci.yml)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Keerthivasan-Venkitajalam/eu-einvoice)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/eu-einvoice)
 
 **[Try the Studio](https://keerthivasan-venkitajalam.github.io/eu-einvoice/)** • [Studio](#invoice-studio) • [Verified](#what-is-verified) • [API](#api) • [Run](#run) • [Limits](#what-this-is-not-yet)
 
