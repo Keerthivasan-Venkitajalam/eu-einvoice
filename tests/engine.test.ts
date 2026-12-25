@@ -131,10 +131,29 @@ describe('validation rules', () => {
         i.lines[1].id = 'A';
       },
     ],
+    ['BR-29', (i: any) => (i.period = { start: '2026-09-30', end: '2026-09-01' })],
+    ['BR-57', (i: any) => (i.delivery = { date: '2026-09-30', address: { city: 'Gent' } })],
+    [
+      'BR-CO-26',
+      (i: any) => {
+        i.seller = { ...i.seller, vatId: undefined, companyId: undefined };
+      },
+    ],
   ])('reports %s', (rule, mutate) => {
     const inv = clone(domestic);
     mutate(inv);
     expect(rules(inv)).toContain(rule);
+  });
+
+  it('rejects malformed document-level dates with a path', () => {
+    const check = (mutate: (i: any) => void, path: string) => {
+      const inv = clone(domestic);
+      mutate(inv);
+      expect(validateInvoice(inv).errors).toContainEqual(expect.objectContaining({ rule: 'SCHEMA', path }));
+    };
+    check((i) => (i.period = { start: '2026-13-01' }), 'period.start');
+    check((i) => (i.delivery = { ...i.delivery, date: 'soon' }), 'delivery.date');
+    check((i) => (i.precedingInvoice = { number: 'X', issueDate: '14-10-2026' }), 'precedingInvoice.issueDate');
   });
 
   it('applies VAT category rules', () => {

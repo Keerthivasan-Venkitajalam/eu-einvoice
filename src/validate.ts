@@ -56,6 +56,13 @@ export function validateInvoice(input: unknown): ValidationResult {
   if (isDate(inv.dueDate) && isDate(inv.issueDate) && inv.type !== 'credit-note' && inv.dueDate < inv.issueDate)
     warn('ENGINE-DUE', 'dueDate', 'The due date is before the issue date.');
   if (blank(inv.currency) || !isCurrency(inv.currency)) err('BR-05', 'currency', 'The currency must be an ISO 4217 code such as EUR.');
+  if (inv.period && typeof inv.period === 'object') {
+    if (inv.period.start !== undefined && !isDate(inv.period.start)) err('SCHEMA', 'period.start', 'period.start must be YYYY-MM-DD.');
+    if (inv.period.end !== undefined && !isDate(inv.period.end)) err('SCHEMA', 'period.end', 'period.end must be YYYY-MM-DD.');
+    // BR-29: the invoicing period end date must not precede its start date.
+    if (isDate(inv.period.start) && isDate(inv.period.end) && inv.period.end < inv.period.start)
+      err('BR-29', 'period', 'The invoicing period end date is before its start date.');
+  }
 
   // PEPPOL-EN16931-R003: buyer reference or purchase order reference.
   if (profile === 'peppol' && blank(inv.buyerReference) && blank(inv.orderReference))
@@ -93,6 +100,20 @@ export function validateInvoice(input: unknown): ValidationResult {
     warn('ENGINE-SELF', 'buyer.endpoint', 'Seller and buyer have the same Peppol address.');
 
   if (inv.type === 'credit-note' && !inv.precedingInvoice) warn('BR-55', 'precedingInvoice', 'A credit note should reference the invoice it corrects.');
+  if (inv.precedingInvoice?.issueDate !== undefined && !isDate(inv.precedingInvoice.issueDate))
+    err('SCHEMA', 'precedingInvoice.issueDate', 'precedingInvoice.issueDate must be YYYY-MM-DD.');
+
+  if (inv.delivery && typeof inv.delivery === 'object') {
+    if (inv.delivery.date !== undefined && !isDate(inv.delivery.date)) err('SCHEMA', 'delivery.date', 'delivery.date must be YYYY-MM-DD.');
+    const da = inv.delivery.address;
+    // BR-57: a deliver-to address, when given, must carry the deliver-to country code.
+    if (da && typeof da === 'object' && (blank(da.country) || !isCountry(da.country)))
+      err('BR-57', 'delivery.address.country', 'A deliver-to address must give the country as an ISO 3166-1 alpha-2 code.');
+  }
+
+  // BR-CO-26: the buyer must be able to identify the seller by its legal registration id (BT-30) or VAT id (BT-31).
+  if (inv.seller && typeof inv.seller === 'object' && blank(inv.seller.vatId) && blank(inv.seller.companyId))
+    err('BR-CO-26', 'seller', 'The seller needs a VAT identifier (BT-31) or a legal registration id (BT-30) so the buyer can identify it.');
 
   if (!Array.isArray(inv.lines) || inv.lines.length === 0) {
     err('BR-16', 'lines', 'An invoice must have at least one line.');
