@@ -40,13 +40,12 @@ const { STUDIO_HTML } = await import(
 );
 
 // The engine must install its fetch before the page's own script runs.
-const page = STUDIO_HTML.replace('<title>Invoice Studio</title>', '<title>Invoice Studio demo</title>')
-  .replace(
-    '</head>',
-    '<style>[data-server]{display:none!important}.seg{grid-template-columns:1fr 1fr}.seg::before{width:calc((100% - 4px)/2)}</style>\n</head>',
-  )
+// data-demo tells the page that there is no server: sending is a rehearsal, and there is no key to enter.
+const page = STUDIO_HTML.replace('<html lang="en">', '<html lang="en" data-demo>')
+  .replace('<title>Invoice Studio</title>', '<title>Invoice Studio demo</title>')
+  .replace('</head>', '<style>[data-server]{display:none!important}</style>\n</head>')
   .replace('<script>', () => `<script>${engine.replace(/<\/script/gi, '<\\/script')}</script>\n<script>`);
-if (page.split('<script>').length !== 3) throw new Error('unexpected script layout in studio.ts');
+if (!page.includes('<html lang="en" data-demo>') || page.split('<script>').length !== 3) throw new Error('unexpected script layout in studio.ts');
 
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/studio-demo.html', page);

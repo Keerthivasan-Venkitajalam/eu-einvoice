@@ -1,8 +1,10 @@
 import { computeTotals, normaliseVat } from './calc';
-import { COMMON_UNITS, EAS, isCountry, isCurrency, PAYMENT_MEANS, VAT_CATEGORIES } from './codes';
+import { ALLOWANCE_REASONS, CHARGE_REASONS, EAS, isCountry, isCurrency, PAYMENT_MEANS, UNITS, VAT_CATEGORIES, VATEX } from './codes';
+import { checkCroatia, prepareCroatian } from './croatia';
 import { hasAtMostTwoDecimals } from './decimal';
-import { isBelgianEnterpriseNumber, isBelgianVat, isBic, isIban, isVatIdShape } from './identifiers';
+import { isBelgianVat, isBic, isIban, isVatIdShape } from './identifiers';
 import type { Address, AllowanceCharge, InvoiceInput, Line, Party, VatSpec } from './model';
+import { checkPeppol, identifierIssue } from './peppol-rules';
 import { PROFILES, profileOf, type Profile } from './profiles';
 
 export interface Issue {
@@ -31,8 +33,8 @@ const blank = (s: unknown) => typeof s !== 'string' || s.trim() === '';
  * Checks an invoice before UBL is generated. Covers the EN 16931 business
  * rules that apply to data a client supplies (totals are computed by the
  * engine, so the BR-CO arithmetic rules hold by construction), the Peppol BIS
- * 3.0 rules, the German XRechnung rules (BR-DE-…) for that profile, and
- * Belgian identifier checks. The official Schematrons remain the authority;
+ * 3.0 rules including the national ones, the XRechnung, CIUS-RO and HR CIUS rules
+ * for those profiles, and the check digits of company identifiers. The official Schematrons remain the authority;
  * the test suite runs them against the generated documents.
  */
 export function validateInvoice(input: unknown): ValidationResult {
@@ -45,17 +47,24 @@ export function validateInvoice(input: unknown): ValidationResult {
     err('SCHEMA', '', 'The request body must be a JSON object.');
     return { valid: false, errors, warnings };
   }
-  const inv = input as InvoiceInput;
+  const profile = profileOf((input as InvoiceInput).profile);
+  const inv = profile === 'hr' ? prepareCroatian(input as InvoiceInput) : (input as InvoiceInput);
 
   if (inv.type !== undefined && inv.type !== 'invoice' && inv.type !== 'credit-note') err('SCHEMA', 'type', 'type must be "invoice" or "credit-note".');
   if (inv.profile !== undefined && !PROFILES.includes(inv.profile)) err('SCHEMA', 'profile', `profile must be one of ${PROFILES.join(', ')}.`);
-  const profile = profileOf(inv.profile);
   if (blank(inv.number)) err('BR-02', 'number', 'An invoice must have an invoice number.');
   if (!isDate(inv.issueDate)) err('BR-03', 'issueDate', 'An invoice must have a valid issue date (YYYY-MM-DD).');
   if (inv.dueDate !== undefined && !isDate(inv.dueDate)) err('SCHEMA', 'dueDate', 'dueDate must be YYYY-MM-DD.');
   if (isDate(inv.dueDate) && isDate(inv.issueDate) && inv.type !== 'credit-note' && inv.dueDate < inv.issueDate)
     warn('ENGINE-DUE', 'dueDate', 'The due date is before the issue date.');
   if (blank(inv.currency) || !isCurrency(inv.currency)) err('BR-05', 'currency', 'The currency must be an ISO 4217 code such as EUR.');
+  if (inv.period && typeof inv.period === 'object') {
+    if (inv.period.start !== undefined && !isDate(inv.period.start)) err('SCHEMA', 'period.start', 'period.start must be YYYY-MM-DD.');
+    if (inv.period.end !== undefined && !isDate(inv.period.end)) err('SCHEMA', 'period.end', 'period.end must be YYYY-MM-DD.');
+    // BR-29: the invoicing period end date must not precede its start date.
+    if (isDate(inv.period.start) && isDate(inv.period.end) && inv.period.end < inv.period.start)
+      err('BR-29', 'period', 'The invoicing period end date is before its start date.');
+  }
 
   // PEPPOL-EN16931-R003: buyer reference or purchase order reference.
   if (profile === 'peppol' && blank(inv.buyerReference) && blank(inv.orderReference))
@@ -72,6 +81,7 @@ export function validateInvoice(input: unknown): ValidationResult {
   }
   if (profile === 'xrechnung') checkXRechnung(inv, err, warn);
   if (profile === 'ro') checkRomania(inv, err);
+  if (profile === 'hr') checkCroatia(inv, err, warn);
   if (inv.taxCurrency !== undefined) {
     if (!inv.taxCurrency || !isCurrency(inv.taxCurrency.code ?? ''))
       err('BR-CL-05', 'taxCurrency.code', 'taxCurrency.code must be an ISO 4217 code such as RON.');
@@ -93,6 +103,20 @@ export function validateInvoice(input: unknown): ValidationResult {
     warn('ENGINE-SELF', 'buyer.endpoint', 'Seller and buyer have the same Peppol address.');
 
   if (inv.type === 'credit-note' && !inv.precedingInvoice) warn('BR-55', 'precedingInvoice', 'A credit note should reference the invoice it corrects.');
+  if (inv.precedingInvoice?.issueDate !== undefined && !isDate(inv.precedingInvoice.issueDate))
+    err('SCHEMA', 'precedingInvoice.issueDate', 'precedingInvoice.issueDate must be YYYY-MM-DD.');
+
+  if (inv.delivery && typeof inv.delivery === 'object') {
+    if (inv.delivery.date !== undefined && !isDate(inv.delivery.date)) err('SCHEMA', 'delivery.date', 'delivery.date must be YYYY-MM-DD.');
+    const da = inv.delivery.address;
+    // BR-57: a deliver-to address, when given, must carry the deliver-to country code.
+    if (da && typeof da === 'object' && (blank(da.country) || !isCountry(da.country)))
+      err('BR-57', 'delivery.address.country', 'A deliver-to address must give the country as an ISO 3166-1 alpha-2 code.');
+  }
+
+  // BR-CO-26: the buyer must be able to identify the seller by its identifier (BT-29), legal registration id (BT-30) or VAT id (BT-31).
+  if (inv.seller && typeof inv.seller === 'object' && blank(inv.seller.vatId) && blank(inv.seller.companyId) && blank(inv.seller.partyId))
+    err('BR-CO-26', 'seller.vatId', 'The seller needs a VAT identifier (BT-31) or a legal registration id (BT-30) so the buyer can identify it.');
 
   if (!Array.isArray(inv.lines) || inv.lines.length === 0) {
     err('BR-16', 'lines', 'An invoice must have at least one line.');
@@ -113,6 +137,7 @@ export function validateInvoice(input: unknown): ValidationResult {
 
   checkPayment(inv, err, warn);
   if (errors.length === 0) checkVatRules(inv, err, warn);
+  if (errors.length === 0 && profile === 'peppol') checkPeppol(inv, err, warn);
 
   return { valid: errors.length === 0, errors, warnings };
 }
@@ -134,14 +159,19 @@ function checkParty(p: Party | undefined, path: string, label: string, profile: 
     warn('ENGINE-ADDR', `${path}.address.city`, 'Seller city is missing.');
   }
 
+  // Peppol rejects malformed identifiers; elsewhere they are most likely a typing mistake.
+  const identifier = (scheme: string | undefined, id: string | undefined, at: string) => {
+    const r = identifierIssue(scheme, id);
+    if (r) (!r.soft && (profile === 'peppol' || scheme === '0208') ? err : warn)(r.rule, at, r.message);
+  };
+
   // PEPPOL-EN16931-R010 / R020 (also enforced by XRechnung 3.0): electronic addresses.
   if (!p.endpoint || blank(p.endpoint.id) || blank(p.endpoint.scheme)) {
     if (p.endpoint || profile === 'peppol' || profile === 'xrechnung')
       err(seller ? 'PEPPOL-EN16931-R020' : 'PEPPOL-EN16931-R010', `${path}.endpoint`, `${label} electronic address (endpoint scheme and id) is required.`);
   } else {
-    if (!EAS.has(p.endpoint.scheme)) warn('BR-CL-25', `${path}.endpoint.scheme`, `Endpoint scheme ${p.endpoint.scheme} is not in the EAS code list.`);
-    if (p.endpoint.scheme === '0208' && !isBelgianEnterpriseNumber(p.endpoint.id))
-      err('BE-0208', `${path}.endpoint.id`, 'A 0208 endpoint must be a valid 10-digit Belgian enterprise number, without "BE", dots or spaces.');
+    if (!EAS.has(p.endpoint.scheme)) err('BR-CL-25', `${path}.endpoint.scheme`, `${p.endpoint.scheme} is not in the list of electronic address schemes (EAS).`);
+    identifier(p.endpoint.scheme, p.endpoint.id, `${path}.endpoint.id`);
     if (p.endpoint.scheme === '9925' && !isBelgianVat(p.endpoint.id.toUpperCase()))
       err('BE-9925', `${path}.endpoint.id`, 'A 9925 endpoint must be a valid Belgian VAT number (BE + 10 digits).');
   }
@@ -150,8 +180,10 @@ function checkParty(p: Party | undefined, path: string, label: string, profile: 
     if (!isVatIdShape(p.vatId)) err('BR-CO-09', `${path}.vatId`, 'A VAT identifier must start with a two-letter country prefix.');
     else if (p.vatId.startsWith('BE') && !isBelgianVat(p.vatId)) err('BE-VAT', `${path}.vatId`, 'This Belgian VAT number fails its check digits.');
   }
-  if (p.companyIdScheme === '0208' && p.companyId && !isBelgianEnterpriseNumber(p.companyId))
-    err('BE-0208', `${path}.companyId`, 'The Belgian enterprise number fails its check digits.');
+  identifier(p.companyIdScheme, p.companyId, `${path}.companyId`);
+  identifier(p.partyIdScheme, p.partyId, `${path}.partyId`);
+  if (p.partyIdScheme !== undefined && !/^\d{4}$/.test(p.partyIdScheme))
+    err('BR-CL-10', `${path}.partyIdScheme`, 'The scheme of a party identifier is a four-digit ISO 6523 code, such as 0088 for a GLN.');
   if (p.contact?.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.contact.email))
     warn('ENGINE-EMAIL', `${path}.contact.email`, 'The email address looks invalid.');
 }
@@ -166,9 +198,11 @@ function checkVat(v: VatSpec | undefined, path: string, err: Report) {
   if (['Z', 'E', 'AE', 'K', 'G'].includes(v.category) && isNum(v.rate) && v.rate !== 0)
     err(`BR-${v.category}-05`, `${path}.rate`, `VAT category ${v.category} must have a rate of 0.`);
   if (v.category === 'O' && v.rate !== undefined) err('BR-O-05', `${path}.rate`, 'Category O (not subject to VAT) must not have a rate.');
+  if (v.exemptionReasonCode !== undefined && !VATEX.has(v.exemptionReasonCode.toUpperCase()))
+    err('BR-CL-22', `${path}.exemptionReasonCode`, `${v.exemptionReasonCode} is not a VATEX code. Use one such as VATEX-EU-132, or give the reason as text.`);
 }
 
-function checkLine(l: Line, path: string, err: Report, warn: Report) {
+function checkLine(l: Line, path: string, err: Report, _warn: Report) {
   if (!l || typeof l !== 'object') {
     err('SCHEMA', path, 'Each line must be an object.');
     return;
@@ -180,9 +214,7 @@ function checkLine(l: Line, path: string, err: Report, warn: Report) {
   if (l.priceBaseQuantity !== undefined && !(isNum(l.priceBaseQuantity) && l.priceBaseQuantity > 0))
     err('ENGINE-BASEQTY', `${path}.priceBaseQuantity`, 'priceBaseQuantity must be a positive number.');
   if (l.unitCode !== undefined) {
-    if (!/^[A-Z0-9]{2,3}$/.test(l.unitCode)) err('BR-CL-23', `${path}.unitCode`, 'unitCode must be a UN/ECE Recommendation 20 or 21 code.');
-    else if (!COMMON_UNITS.has(l.unitCode))
-      warn('BR-CL-23', `${path}.unitCode`, `Unit ${l.unitCode} is not in the common list; check it against UN/ECE Rec 20.`);
+    if (!UNITS.has(l.unitCode)) err('BR-CL-23', `${path}.unitCode`, 'unitCode must be a UN/ECE Recommendation 20 or 21 code, such as C62, HUR or KGM.');
   }
   checkVat(l.vat, `${path}.vat`, err);
   for (const [key, label] of [
@@ -193,6 +225,8 @@ function checkLine(l: Line, path: string, err: Report, warn: Report) {
       const p = `${path}.${key}[${j}]`;
       if (!isNum(a.amount) || !hasAtMostTwoDecimals(a.amount))
         err(key === 'allowances' ? 'BR-DEC-24' : 'BR-DEC-27', `${p}.amount`, `Line ${label} amounts need at most two decimals.`);
+      if (!blank(a.reasonCode) && !(key === 'allowances' ? ALLOWANCE_REASONS : CHARGE_REASONS).has(a.reasonCode!))
+        err(key === 'allowances' ? 'BR-CL-19' : 'BR-CL-20', `${p}.reasonCode`, `${a.reasonCode} is not a ${label} reason code.`);
       if (blank(a.reason) && blank(a.reasonCode)) err(key === 'allowances' ? 'BR-42' : 'BR-44', p, `A line ${label} needs a reason or reason code.`);
     });
   }
@@ -208,6 +242,12 @@ function checkDocAllowance(a: AllowanceCharge, path: string, charge: boolean, er
     err(charge ? 'BR-DEC-05' : 'BR-DEC-01', `${path}.amount`, 'Document allowance and charge amounts need at most two decimals.');
   if (blank(a?.reason) && blank(a?.reasonCode))
     err(charge ? 'BR-38' : 'BR-33', path, `A document-level ${charge ? 'charge' : 'allowance'} needs a reason or reason code.`);
+  if (!blank(a?.reasonCode) && !(charge ? CHARGE_REASONS : ALLOWANCE_REASONS).has(a.reasonCode!))
+    err(
+      charge ? 'BR-CL-20' : 'BR-CL-19',
+      `${path}.reasonCode`,
+      `${a.reasonCode} is not a ${charge ? 'charge (UNCL7161)' : 'discount (UNCL5189)'} reason code.`,
+    );
   if (!a?.vat) err(charge ? 'BR-37' : 'BR-32', `${path}.vat`, `A document-level ${charge ? 'charge' : 'allowance'} needs a VAT category.`);
   else checkVat(a.vat, `${path}.vat`, err);
 }
@@ -362,17 +402,21 @@ function checkVatRules(inv: InvoiceInput, err: Report, warn: Report) {
   const cats = new Set(totals.breakdown.map((b) => b.vat.category));
   const has = (c: string) => cats.has(c as VatSpec['category']);
 
-  // BR-CO-25: positive amount due needs a due date or payment terms.
-  if (totals.payable > 0n && !inv.dueDate && blank(inv.payment?.terms)) err('BR-CO-25', 'dueDate', 'When an amount is due, give a due date or payment terms.');
+  // BR-CO-25: a positive amount due needs a due date or payment terms. The official UBL rule
+  // leaves credit notes out, the CII one does not, so the CII routes treat this as an error.
+  if (totals.payable > 0n && !inv.dueDate && blank(inv.payment?.terms))
+    (inv.type === 'credit-note' ? warn : err)('BR-CO-25', 'dueDate', 'When an amount is due, give a due date or payment terms.');
 
   // BR-DE-16: with these categories the seller's VAT id (or tax number) is required.
-  if (profileOf(inv.profile) === 'xrechnung' && !inv.seller.vatId && [...cats].some((c) => c !== 'O'))
-    err('BR-DE-16', 'seller.vatId', 'XRechnung requires the seller VAT identifier for this invoice.');
-  // BR-S-02, BR-Z-02, BR-E-02 (no tax representative is modelled, so the seller VAT id is required).
-  for (const c of ['S', 'Z', 'E']) if (has(c) && !inv.seller.vatId) err(`BR-${c}-02`, 'seller.vatId', `VAT category ${c} needs the seller VAT identifier.`);
+  const taxed = !blank(inv.seller.vatId) || !blank(inv.seller.taxId);
+  if (profileOf(inv.profile) === 'xrechnung' && !taxed && [...cats].some((c) => c !== 'O'))
+    err('BR-DE-16', 'seller.vatId', 'XRechnung requires the seller VAT number or tax number (Steuernummer) for this invoice.');
+  // BR-S-02, BR-Z-02, BR-E-02: the seller's VAT id or local tax number (no tax representative is modelled).
+  for (const c of ['S', 'Z', 'E'])
+    if (has(c) && !taxed) err(`BR-${c}-02`, 'seller.vatId', `VAT category ${c} needs the seller VAT identifier, or the local tax number (taxId).`);
   if (has('AE')) {
-    if (!inv.seller.vatId) err('BR-AE-02', 'seller.vatId', 'Reverse charge needs the seller VAT identifier.');
-    if (!inv.buyer.vatId) err('BR-AE-02', 'buyer.vatId', 'Reverse charge needs the buyer VAT identifier.');
+    if (!taxed) err('BR-AE-02', 'seller.vatId', 'Reverse charge needs the seller VAT identifier.');
+    if (!inv.buyer.vatId && !inv.buyer.companyId) err('BR-AE-02', 'buyer.vatId', 'Reverse charge needs the buyer VAT identifier.');
   }
   if (has('K')) {
     if (!inv.seller.vatId) err('BR-IC-02', 'seller.vatId', 'Intra-Community supply needs the seller VAT identifier.');
@@ -386,12 +430,20 @@ function checkVatRules(inv: InvoiceInput, err: Report, warn: Report) {
     if (inv.seller.vatId) err('BR-O-02', 'seller.vatId', 'Category O invoices must not carry the seller VAT identifier.');
     if (inv.buyer.vatId) err('BR-O-02', 'buyer.vatId', 'Category O invoices must not carry the buyer VAT identifier.');
   }
+  // The line (or discount, or charge) the user has to change.
+  const where = (v: VatSpec) => {
+    for (const key of ['lines', 'allowances', 'charges'] as const) {
+      const i = (inv[key] ?? []).findIndex((x) => x.vat?.category === v.category && (x.vat.rate ?? 0) === (v.rate ?? 0));
+      if (i >= 0) return `${key}[${i}].vat.exemptionReason`;
+    }
+    return 'lines';
+  };
   for (const b of totals.breakdown) {
     const v = normaliseVat(b.vat);
     if (['E', 'AE', 'K', 'G', 'O'].includes(v.category) && !v.exemptionReason && !v.exemptionReasonCode)
-      err(`BR-${v.category === 'K' ? 'IC' : v.category}-10`, 'lines', `VAT category ${v.category} needs an exemption reason or VATEX code.`);
+      err(`BR-${v.category === 'K' ? 'IC' : v.category}-10`, where(v), `VAT category ${v.category} needs an exemption reason or VATEX code.`);
     if (['S', 'Z'].includes(v.category) && (v.exemptionReason || v.exemptionReasonCode))
-      err(`BR-${v.category}-10`, 'lines', `VAT category ${v.category} must not carry an exemption reason.`);
+      err(`BR-${v.category}-10`, where(v), `VAT category ${v.category} must not carry an exemption reason.`);
   }
   if (totals.payable < 0n && inv.type !== 'credit-note') warn('ENGINE-NEG', 'lines', 'The amount due is negative; consider issuing a credit note.');
 }

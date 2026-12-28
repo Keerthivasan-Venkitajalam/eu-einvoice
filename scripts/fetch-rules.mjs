@@ -1,9 +1,12 @@
 // Downloads the official CEN EN 16931 UBL validation artefacts (compiled
 // Schematron XSLT) and compiles them for SaxonJS. Used by the conformance tests.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { unzipSync } from 'fflate';
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const VERSION = '1.3.17';
 const dir = join(import.meta.dirname, '..', 'vendor', `en16931-ubl-${VERSION}`);
@@ -64,19 +67,17 @@ if (!existsSync(sef)) {
 }
 console.log('Schematron ready:', sef);
 
-// Peppol BIS Billing 3.0 rules (PEPPOL-EN16931-R…) are published only as
-// Schematron source; compile them with SchXslt (from Maven Central, checksum
-// verified), then export for SaxonJS.
+// SchXslt compiles Schematron source to XSLT (from Maven Central, checksum verified).
 const SCHXSLT = '1.10.1';
 const schxsltJar = join(import.meta.dirname, '..', 'vendor', 'schxslt', `schxslt-${SCHXSLT}.jar`);
-const peppolSef = join(import.meta.dirname, '..', 'vendor', 'peppol-ubl.sef.json');
-if (!existsSync(peppolSef)) {
+const pipeline = join(dirname(schxsltJar), 'xslt', '2.0', 'pipeline-for-svrl.xsl');
+if (!existsSync(pipeline)) {
   const base = `https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt/${SCHXSLT}/schxslt-${SCHXSLT}.jar`;
   if (!existsSync(schxsltJar)) {
     mkdirSync(dirname(schxsltJar), { recursive: true });
     const jar = new Uint8Array(await (await fetch(base)).arrayBuffer());
     const expected = (await (await fetch(`${base}.sha1`)).text()).trim().split(/\s/)[0];
-    const actual = (await import('node:crypto')).createHash('sha1').update(jar).digest('hex');
+    const actual = createHash('sha1').update(jar).digest('hex');
     if (actual !== expected) throw new Error(`SchXslt checksum mismatch: ${actual} != ${expected}`);
     writeFileSync(schxsltJar, jar);
   }
@@ -86,18 +87,56 @@ if (!existsSync(peppolSef)) {
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, bytes);
   }
-  const sch = join(import.meta.dirname, '..', 'vendor', 'PEPPOL-EN16931-UBL.sch');
-  const res = await fetch('https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/v3.0.20/rules/sch/PEPPOL-EN16931-UBL.sch');
-  if (!res.ok) throw new Error(`Peppol Schematron: HTTP ${res.status}`);
-  writeFileSync(sch, await res.text());
-  const xslt3 = join(import.meta.dirname, '..', 'node_modules', 'xslt3', 'xslt3.js');
-  const compiled = join(import.meta.dirname, '..', 'vendor', 'PEPPOL-EN16931-UBL.xsl');
-  execFileSync(process.execPath, [xslt3, `-xsl:${join(dirname(schxsltJar), 'xslt', '2.0', 'pipeline-for-svrl.xsl')}`, `-s:${sch}`, `-o:${compiled}`], {
-    stdio: 'inherit',
-  });
-  execFileSync(process.execPath, [xslt3, `-xsl:${compiled}`, `-export:${peppolSef}`, '-nogo'], { stdio: 'inherit' });
 }
-console.log('Peppol rules ready:', peppolSef);
+const xslt3Path = join(import.meta.dirname, '..', 'node_modules', 'xslt3', 'xslt3.js');
+/** Schematron source → XSLT (SchXslt) → SaxonJS export. */
+function compile(sch, compiled, sef) {
+  execFileSync(process.execPath, [xslt3Path, `-xsl:${pipeline}`, `-s:${sch}`, `-o:${compiled}`], { stdio: 'inherit' });
+  execFileSync(process.execPath, [xslt3Path, `-xsl:${compiled}`, `-export:${sef}`, '-nogo'], { stdio: 'inherit' });
+}
+
+// Peppol BIS Billing 3.0 rules (PEPPOL-EN16931-R…), published as Schematron source. Two releases:
+// 3.0.22 (May 2026 with the October hotfix) is the one in force, 3.1.0 (November 2026) is
+// mandatory from 22 February 2027 and may be used before.
+const PEPPOL = {
+  '3.0.22': 'f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148',
+  '3.1.0': '6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6',
+};
+const PEPPOL_REPO = 'https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3';
+for (const [release, digest] of Object.entries(PEPPOL)) {
+  const dir = join(import.meta.dirname, '..', 'vendor', `peppol-${release}`);
+  const sef = join(import.meta.dirname, '..', 'vendor', `peppol-ubl-${release}.sef.json`);
+  if (!existsSync(sef)) {
+    const res = await fetch(`${PEPPOL_REPO}/${release}/rules/sch/PEPPOL-EN16931-UBL.sch`);
+    if (!res.ok) throw new Error(`Peppol Schematron ${release}: HTTP ${res.status}`);
+    const source = new Uint8Array(await res.arrayBuffer());
+    if (sha256(source) !== digest) throw new Error(`Peppol Schematron ${release}: checksum mismatch ${sha256(source)}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'PEPPOL-EN16931-UBL.sch'), source);
+    compile(join(dir, 'PEPPOL-EN16931-UBL.sch'), join(dir, 'PEPPOL-EN16931-UBL.xsl'), sef);
+  }
+  console.log('Peppol rules ready:', sef);
+}
+// OpenPeppol's own example invoices, to check documents from other systems.
+const peppolExamples = join(import.meta.dirname, '..', 'vendor', 'peppol-3.1.0', 'examples');
+mkdirSync(peppolExamples, { recursive: true });
+for (const name of [
+  'Allowance-example',
+  'Vat-category-S',
+  'base-creditnote-correction',
+  'base-example',
+  'base-negative-inv-correction',
+  'sales-order-example',
+  'vat-category-E',
+  'vat-category-O',
+  'vat-category-Z',
+]) {
+  const dest = join(peppolExamples, `${name}.xml`);
+  if (existsSync(dest)) continue;
+  const res = await fetch(`${PEPPOL_REPO}/3.1.0/rules/examples/${name}.xml`);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
+}
 
 // ---------- CII syntax, XRechnung, Factur-X ----------
 
@@ -116,7 +155,6 @@ for (const [name, bytes] of Object.entries(unzipSync(readFileSync(ciiZip)))) {
   writeFileSync(join(ciiDir, name), bytes);
 }
 const ciiSef = join(import.meta.dirname, '..', 'vendor', 'en16931-cii.sef.json');
-const xslt3Path = join(import.meta.dirname, '..', 'node_modules', 'xslt3', 'xslt3.js');
 if (!existsSync(ciiSef)) {
   execFileSync(process.execPath, [xslt3Path, `-xsl:${join(ciiDir, 'xslt', 'EN16931-CII-validation.xslt')}`, `-export:${ciiSef}`, '-nogo'], {
     stdio: 'inherit',
@@ -171,27 +209,30 @@ console.log('XRechnung rules ready');
 
 // Mustang (Java), the reference ZUGFeRD/Factur-X validator: PDF/A-3 (veraPDF) plus the
 // embedded XML. Optional: the Factur-X tests use it when Java is available.
-const MUSTANG = '2.26.0';
+const MUSTANG = '2.27.0';
+const MUSTANG_SHA256 = '731ec37f62048202ca28b0d05c4e66ec96363acd547ae0c39fec1d979a83bb70';
 const mustangJar = join(import.meta.dirname, '..', 'vendor', `Mustang-CLI-${MUSTANG}.jar`);
 if (!existsSync(mustangJar) && !process.argv.includes('--no-mustang')) {
   const url = `https://github.com/ZUGFeRD/mustangproject/releases/download/core-${MUSTANG}/Mustang-CLI-${MUSTANG}.jar`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  writeFileSync(mustangJar, new Uint8Array(await res.arrayBuffer()));
+  const jar = new Uint8Array(await res.arrayBuffer());
+  if (sha256(jar) !== MUSTANG_SHA256) throw new Error(`Mustang ${MUSTANG}: checksum mismatch ${sha256(jar)}`);
+  writeFileSync(mustangJar, jar);
   console.log('Mustang validator in', mustangJar);
 }
 
-// The Factur-X 1.07 / ZUGFeRD 2.5 profile XSDs ship inside Mustang; extract them for the
+// The Factur-X 1.10 / ZUGFeRD 2.6 profile XSDs ship inside Mustang; extract them for the
 // per-profile schema tests and for scripts/build-facturx-profiles.mjs.
 if (existsSync(mustangJar)) {
   for (const [name, bytes] of Object.entries(
-    unzipSync(readFileSync(mustangJar), { filter: (f) => f.name.startsWith('schema/ZF_250/') && f.name.endsWith('.xsd') }),
+    unzipSync(readFileSync(mustangJar), { filter: (f) => f.name.startsWith('schema/ZF_260/') && f.name.endsWith('.xsd') }),
   )) {
-    const dest = join(import.meta.dirname, '..', 'vendor', 'facturx-xsd', name.slice('schema/ZF_250/'.length));
+    const dest = join(import.meta.dirname, '..', 'vendor', 'facturx-1.10-xsd', name.slice('schema/ZF_260/'.length));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, bytes);
   }
-  console.log('Factur-X profile XSDs in vendor/facturx-xsd');
+  console.log('Factur-X profile XSDs in vendor/facturx-1.10-xsd');
 }
 
 // Romania: ANAF's CIUS-RO Schematron 1.0.9 (EUPL 1.2), compiled with SchXslt like the Peppol rules.
@@ -219,7 +260,7 @@ if (!existsSync(roSef)) {
       }
     }
   }
-  const digest = (await import('node:crypto')).createHash('sha256').update(readFileSync(roZip)).digest('hex');
+  const digest = sha256(readFileSync(roZip));
   if (digest !== RO.sha256) throw new Error(`CIUS-RO package checksum mismatch: ${digest}`);
   for (const [name, bytes] of Object.entries(unzipSync(readFileSync(roZip)))) {
     if (name.endsWith('/')) continue;
@@ -230,11 +271,7 @@ if (!existsSync(roSef)) {
   const compiled = join(roDir, 'cius-ro.xsl');
   // SaxonJS fails inside the SchXslt pipeline on this package (an internal regular
   // expression), so this step runs on Java Saxon HE 12, which Mustang bundles.
-  execFileSync(
-    'java',
-    ['-cp', mustangJar, 'net.sf.saxon.Transform', `-xsl:${join(dirname(schxsltJar), 'xslt', '2.0', 'pipeline-for-svrl.xsl')}`, `-s:${sch}`, `-o:${compiled}`],
-    { stdio: 'inherit' },
-  );
+  execFileSync('java', ['-cp', mustangJar, 'net.sf.saxon.Transform', `-xsl:${pipeline}`, `-s:${sch}`, `-o:${compiled}`], { stdio: 'inherit' });
   execFileSync(process.execPath, [xslt3Path, `-xsl:${compiled}`, `-export:${roSef}`, '-nogo'], { stdio: 'inherit' });
 }
 console.log('CIUS-RO rules ready:', roSef);
@@ -253,15 +290,15 @@ const IR = {
 };
 const irDir = join(import.meta.dirname, '..', 'vendor', 'peppol-ir');
 const irSef = join(import.meta.dirname, '..', 'vendor', 'peppol-t111.sef.json');
-async function pinned({ url, sha256 }) {
+async function pinned({ url, sha256: expected }) {
   const dest = join(irDir, url.split('/').pop());
   if (!existsSync(dest)) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
   }
-  const digest = (await import('node:crypto')).createHash('sha256').update(readFileSync(dest)).digest('hex');
-  if (digest !== sha256) throw new Error(`${dest}: checksum mismatch ${digest}`);
+  const digest = sha256(readFileSync(dest));
+  if (digest !== expected) throw new Error(`${dest}: checksum mismatch ${digest}`);
   return unzipSync(readFileSync(dest));
 }
 if (!existsSync(irSef) || !existsSync(join(irDir, 'examples'))) {
@@ -272,10 +309,16 @@ if (!existsSync(irSef) || !existsSync(join(irDir, 'examples'))) {
     const base = name.split('/').pop();
     if (base === 'InvoiceResponse_Example.xml' || base.startsWith('T111-')) writeFileSync(join(irDir, 'examples', base), bytes);
   }
-  const compiled = join(irDir, 'PEPPOLBIS-T111.xsl');
-  execFileSync(process.execPath, [xslt3Path, `-xsl:${join(dirname(schxsltJar), 'xslt', '2.0', 'pipeline-for-svrl.xsl')}`, `-s:${sch}`, `-o:${compiled}`], {
-    stdio: 'inherit',
-  });
-  execFileSync(process.execPath, [xslt3Path, `-xsl:${compiled}`, `-export:${irSef}`, '-nogo'], { stdio: 'inherit' });
+  compile(sch, join(irDir, 'PEPPOLBIS-T111.xsl'), irSef);
 }
 console.log('Peppol Invoice Response rules ready:', irSef);
+
+// Croatia: the Tax Administration's validator for eRačun (HR CIUS 2025 with extensions). The
+// package of 21 December 2026 applies from 1 January 2027, the one of 13 March 2026 until then.
+// The sources are kept in vendor/hr (see its README); only compiling is needed.
+for (const release of ['2026-03-13', '2026-12-21']) {
+  const dir = join(import.meta.dirname, '..', 'vendor', 'hr', `validator-${release}`);
+  const sef = join(import.meta.dirname, '..', 'vendor', `hr-cius-${release}.sef.json`);
+  if (!existsSync(sef)) compile(join(dir, 'HR-CIUS-EXT-EN16931-UBL.sch'), join(import.meta.dirname, '..', 'vendor', `hr-cius-${release}.xsl`), sef);
+  console.log('Croatian rules ready:', sef);
+}

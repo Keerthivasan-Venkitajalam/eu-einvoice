@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const jar = join(import.meta.dirname, '..', 'vendor', 'Mustang-CLI-2.26.0.jar');
+const jar = join(import.meta.dirname, '..', 'vendor', 'Mustang-CLI-2.27.0.jar');
 
 /**
  * Whether Mustang (the ZUGFeRD reference validator, with veraPDF) can be used: Java is installed

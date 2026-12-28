@@ -194,7 +194,7 @@ describe('production API behaviour', () => {
     expect(csp).toContain('frame-src blob:');
     const html = await res.text();
     expect(html).toContain('<title>Invoice Studio</title>');
-    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3\.org)/);
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=(?!"data:)|https?:\/\/(?!www\.w3\.org)/);
     const script = html.match(/<script>([\s\S]*)<\/script>/)![1];
     expect(() => new Function(script)).not.toThrow();
     // Every API path the page uses is answered by this app (an unknown route would be a JSON 404).

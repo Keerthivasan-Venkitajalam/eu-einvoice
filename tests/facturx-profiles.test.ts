@@ -17,6 +17,9 @@ it('MINIMUM keeps only document-level data', () => {
   const xml = toCii({ ...domestic, profile: 'en16931' }, { facturx: 'MINIMUM' }).xml;
   expect(xml).not.toContain('IncludedSupplyChainTradeLineItem');
   expect(xml).not.toContain('ApplicableTradeTax');
+  // The buyer is a name and a company number here; Factur-X 1.10 warns about anything more.
+  const buyer = /<ram:BuyerTradeParty>[\s\S]*<\/ram:BuyerTradeParty>/.exec(xml)![0];
+  expect(buyer).not.toMatch(/PostalTradeAddress|SpecifiedTaxRegistration/);
   expect(xml).toContain('<ram:DuePayableAmount>2391.55</ram:DuePayableAmount>');
 });
 
@@ -25,7 +28,7 @@ describe.runIf(MUSTANG)('Mustang', () => {
     '%s passes PDF/A-3b and the profile rules',
     async (profile) => {
       const out = mustangReport((await toFacturX(domestic, { profile })).pdf);
-      expect(out).toContain('isCompliant=true');
+      expect(out).toContain('isCompliant="true"');
       expect(out).toMatch(/<failed>0<\/failed>/);
       expect(out).toMatch(/<\/xml>\s*<summary status="valid"\/>/);
     },
@@ -39,7 +42,7 @@ describe.runIf(MUSTANG)('Mustang, text the fonts cannot draw', () => {
     const { pdf, xml } = await toFacturX(inv);
     expect(xml).toContain('Workshop 研修 🎨');
     const out = mustangReport(pdf);
-    expect(out).toContain('isCompliant=true');
+    expect(out).toContain('isCompliant="true"');
   }, 120_000);
 });
 
@@ -67,7 +70,7 @@ describe('API', () => {
   });
 });
 
-describe('Factur-X 1.09 rules', () => {
+describe('Factur-X 1.10 rules', () => {
   const exempted = { exempt, exportG, intraCommunity, notSubject, reverseCharge };
   it('EXTENDED repeats the VAT exemption reason on lines; EN16931 does not', () => {
     const ext = toCii({ ...exempt, profile: 'en16931' }, { facturx: 'EXTENDED' }).xml;
@@ -81,7 +84,7 @@ describe('Factur-X 1.09 rules', () => {
     expect(await facturxXsd(toCii({ ...inv, profile: 'en16931' }, { facturx: 'EXTENDED' }).xml, 'EXTENDED')).toEqual([]);
   });
   it.runIf(MUSTANG).each(Object.keys(exempted))(
-    'EXTENDED %s passes the 1.09 exemption-reason rules (BR-FXEXT-*-08rev)',
+    'EXTENDED %s passes the exemption-reason rules (BR-FXEXT-*-08rev)',
     async (name) => {
       const inv = exempted[name as keyof typeof exempted];
       const out = mustangReport((await toFacturX({ ...inv, delivery: { ...inv.delivery, date: inv.issueDate } }, { profile: 'EXTENDED' })).pdf);

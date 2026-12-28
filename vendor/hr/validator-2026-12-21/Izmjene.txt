@@ -1,0 +1,8 @@
+Zadnja verzija EN validatora se nalazi na službenom GIT repozitoriju EN-16931: https://github.com/ConnectingEurope/eInvoicing-EN16931
+
+Popis promjena:
+1. Postavljen novi šifarnik KPD koji stupa na snagu 1. 1. 2027. godine.
+2. Ispravljena greška "shadow" datuma dospijeća.
+3. Optimiziran upit za HR-BR-27.
+4. Optimiziran upit (context) za provjeru KPD-a.
+5. Postavljena provjera bjelina prije i nakon vrijednosti KPD-a

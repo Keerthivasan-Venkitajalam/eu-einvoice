@@ -1,7 +1,7 @@
 // The simplified JSON invoice that API clients send. The engine turns it into
 // EN 16931 documents: UBL or UN/CEFACT CII, for Peppol BIS Billing 3.0,
-// XRechnung 3.0 or plain EN 16931 (Factur-X / ZUGFeRD). Business-term numbers
-// (BT-xx) refer to EN 16931-1.
+// XRechnung 3.0, Croatia's eRačun or plain EN 16931 (Factur-X / ZUGFeRD).
+// Business-term numbers (BT-xx) refer to EN 16931-1.
 
 import type { Profile } from './profiles';
 
@@ -16,6 +16,12 @@ export interface VatSpec {
   exemptionReason?: string;
   /** BT-121: VATEX code, e.g. VATEX-EU-AE. */
   exemptionReasonCode?: string;
+  /**
+   * Croatia: the national VAT label (list HR-TB-2). Derived from category and rate; set it only for
+   * amounts outside VAT: HR:POVNAK (packaging deposit), HR:PP (consumption tax), HR:PPMV (motor
+   * vehicle tax) or HR:N (other).
+   */
+  label?: string;
 }
 
 export interface Address {
@@ -34,6 +40,14 @@ export interface Party {
   tradingName?: string;
   /** BT-31 / BT-48: VAT identifier with country prefix, e.g. BE0123456749. */
   vatId?: string;
+  /**
+   * BT-32, seller only: the local tax registration, e.g. a German Steuernummer, or the OIB of a
+   * Croatian business outside the VAT system. In Norway "Foretaksregisteret", in Sweden "Godkänd för F-skatt".
+   */
+  taxId?: string;
+  /** BT-29 / BT-46: another identifier, such as a customer number, or a GLN with scheme 0088. */
+  partyId?: string;
+  partyIdScheme?: string;
   /** BT-30 / BT-47: legal registration id (e.g. Belgian enterprise number). */
   companyId?: string;
   companyIdScheme?: string;
@@ -43,6 +57,8 @@ export interface Party {
   contact?: { name?: string; phone?: string; email?: string };
   /** BT-33: seller additional legal information (e.g. "RPR Brussel"). */
   legalForm?: string;
+  /** Croatia, seller only: the person issuing the invoice (HR-BT-4, HR-BT-5), with their OIB. */
+  operator?: { name: string; id: string };
 }
 
 export interface AllowanceCharge {
@@ -72,6 +88,8 @@ export interface Line {
   sellerItemId?: string;
   buyerItemId?: string;
   standardItemId?: { scheme: string; id: string };
+  /** BT-158: item classification, e.g. { scheme: "CG", code: "62.20.20" } for the Croatian KPD. Schemes are UNTDID 7143 codes. */
+  classifications?: Array<{ scheme: string; code: string; version?: string }>;
   allowances?: AllowanceCharge[];
   charges?: AllowanceCharge[];
   period?: { start?: string; end?: string };
@@ -86,6 +104,10 @@ export interface InvoiceInput {
   number: string;
   /** BT-2, YYYY-MM-DD */
   issueDate: string;
+  /** HR-BT-2, HH:MM:SS. Required in Croatia. */
+  issueTime?: string;
+  /** BT-23: Croatia's business process, P1 to P12 or P99:… (default P1; P9 or P10 for credit notes). Other profiles set their own. */
+  process?: string;
   /** BT-9 */
   dueDate?: string;
   /** BT-5, ISO 4217 */
@@ -126,6 +148,8 @@ export interface InvoiceInput {
   charges?: AllowanceCharge[];
   /** BT-113 */
   prepaidAmount?: number;
+  /** VAT falls due when the customer pays: Croatia (obračun po naplaćenoj naknadi) and Poland (metoda kasowa). */
+  cashAccounting?: boolean;
   /** BG-25: at least one. */
   lines: Line[];
 }

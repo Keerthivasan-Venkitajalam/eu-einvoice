@@ -24,7 +24,7 @@ afterAll(() => {
 
 describe('browser build of the Studio', () => {
   it('is one file that loads nothing', () => {
-    expect(page).not.toMatch(/<script[^>]+src=|<link[^>]+href=|@import/);
+    expect(page).not.toMatch(/<script[^>]+src=|<link[^>]+href=(?!"data:)|@import/);
     expect(page.match(/<script>/g)).toHaveLength(2);
   });
 

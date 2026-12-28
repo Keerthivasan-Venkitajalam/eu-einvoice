@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseUbl } from '../src/parse';
 import { toUbl } from '../src/ubl';
-import { cenSchematron, peppolSchematron, ublXsd } from './conformance';
+import { cenSchematron, PEPPOL_RELEASES, peppolSchematron, ublXsd } from './conformance';
 import { ALL_VALID, domestic } from './fixtures';
 import { normalised } from './normalise';
 
@@ -21,8 +21,8 @@ describe.each(Object.entries(ALL_VALID))('%s', (_name, invoice) => {
     expect(failures.filter((f) => f.flag === 'fatal')).toEqual([]);
   });
 
-  it('passes the official Peppol BIS Billing 3.0 Schematron', () => {
-    expect(peppolSchematron(xml).filter((f) => f.flag === 'fatal')).toEqual([]);
+  it.each(PEPPOL_RELEASES)('passes the official Peppol BIS Billing %s Schematron', (release) => {
+    expect(peppolSchematron(xml, release).filter((f) => f.flag === 'fatal')).toEqual([]);
   });
 
   it('round-trips through the UBL parser', () => {

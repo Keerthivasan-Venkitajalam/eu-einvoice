@@ -6,6 +6,11 @@ const vat = {
     rate: { type: 'number', description: 'Percentage; omit for O' },
     exemptionReason: { type: 'string' },
     exemptionReasonCode: { type: 'string', description: 'VATEX code; filled in automatically for AE, K, G, O' },
+    label: {
+      type: 'string',
+      description:
+        'Croatia: the national VAT label. Follows from category and rate, except for amounts passed on outside VAT: HR:POVNAK, HR:PP, HR:PPMV or HR:N with category E',
+    },
   },
 };
 const address = {
@@ -27,6 +32,9 @@ const party = {
     name: { type: 'string' },
     tradingName: { type: 'string' },
     vatId: { type: 'string', example: 'BE0123456749' },
+    taxId: { type: 'string', description: 'BT-32, seller: local tax number for a business without a VAT number (Steuernummer, OIB)' },
+    partyId: { type: 'string', description: 'BT-29 / BT-46: another identifier, such as a customer number or a GLN' },
+    partyIdScheme: { type: 'string', example: '0088' },
     companyId: { type: 'string' },
     companyIdScheme: { type: 'string', example: '0208' },
     legalForm: { type: 'string' },
@@ -37,6 +45,12 @@ const party = {
     },
     address,
     contact: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' } } },
+    operator: {
+      type: 'object',
+      description: 'Croatia, seller: the person issuing the invoice, with their OIB',
+      required: ['name', 'id'],
+      properties: { name: { type: 'string' }, id: { type: 'string', example: '73055182642' } },
+    },
   },
 };
 const allowance = {
@@ -55,9 +69,9 @@ export const OPENAPI = {
   openapi: '3.1.0',
   info: {
     title: 'EU e-invoicing engine',
-    version: '1.4.0',
+    version: '1.5.0',
     description:
-      "JSON in, validated e-invoices out: Peppol BIS Billing 3.0, XRechnung 3.0 (UBL or CII), Factur-X / ZUGFeRD PDFs (all five profiles), RO e-Factura (CIUS-RO) and Poland's KSeF FA(3). Sending over Peppol, to ANAF (Romania) or to KSeF (Poland). Totals and VAT breakdown are computed with exact decimal arithmetic. Inbound UBL, CII and Factur-X documents are parsed and checked.",
+      "JSON in, validated e-invoices out: Peppol BIS Billing 3.0, XRechnung 3.0 (UBL or CII), Factur-X / ZUGFeRD PDFs (all five profiles), RO e-Factura (CIUS-RO), Croatia's eRačun (HR CIUS 2025) and Poland's KSeF FA(3). Sending over Peppol, to ANAF (Romania) or to KSeF (Poland). Totals and VAT breakdown are computed with exact decimal arithmetic. Inbound UBL, CII and Factur-X documents are parsed and checked.",
   },
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
@@ -69,10 +83,10 @@ export const OPENAPI = {
           type: { type: 'string', enum: ['invoice', 'credit-note'], default: 'invoice' },
           profile: {
             type: 'string',
-            enum: ['peppol', 'xrechnung', 'en16931', 'ro'],
+            enum: ['peppol', 'xrechnung', 'en16931', 'ro', 'hr'],
             default: 'peppol',
             description:
-              'peppol: Peppol BIS 3.0; xrechnung: XRechnung 3.0 (German rules BR-DE apply); en16931: plain EN 16931, as in Factur-X / ZUGFeRD; ro: RO e-Factura, CIUS-RO 1.0.1 (Romanian rules BR-RO apply)',
+              'peppol: Peppol BIS 3.0; xrechnung: XRechnung 3.0 (German rules BR-DE apply); en16931: plain EN 16931, as in Factur-X / ZUGFeRD; ro: RO e-Factura, CIUS-RO 1.0.1 (Romanian rules BR-RO apply); hr: Croatian eRačun, HR CIUS 2025 with its extension, UBL only (rules HR-BR apply)',
           },
           taxCurrency: {
             type: 'object',
@@ -83,6 +97,13 @@ export const OPENAPI = {
           },
           number: { type: 'string' },
           issueDate: { type: 'string', format: 'date' },
+          issueTime: { type: 'string', example: '14:05:00', description: 'HR-BT-2, required in Croatia' },
+          process: {
+            type: 'string',
+            example: 'P1',
+            description: 'BT-23 for Croatia: P1 to P12, or P99: and a code. P1 by default; P10 or P9 for credit notes',
+          },
+          cashAccounting: { type: 'boolean', description: 'VAT is due on payment (Croatia: naplaćena naknada; Poland: metoda kasowa)' },
           dueDate: { type: 'string', format: 'date' },
           currency: { type: 'string', example: 'EUR' },
           buyerReference: { type: 'string' },
@@ -134,6 +155,15 @@ export const OPENAPI = {
                 vat,
                 sellerItemId: { type: 'string' },
                 buyerItemId: { type: 'string' },
+                classifications: {
+                  type: 'array',
+                  description: 'BT-158: product codes. Croatia requires KPD 2025 with scheme CG on every invoice line',
+                  items: {
+                    type: 'object',
+                    required: ['scheme', 'code'],
+                    properties: { scheme: { type: 'string', example: 'CG' }, code: { type: 'string', example: '62.20.20' }, version: { type: 'string' } },
+                  },
+                },
                 standardItemId: { type: 'object', properties: { scheme: { type: 'string' }, id: { type: 'string' } } },
                 allowances: { type: 'array', items: allowance },
                 charges: { type: 'array', items: allowance },
@@ -280,6 +310,22 @@ export const OPENAPI = {
         summary: 'Alias of /v1/inbound/validate',
         requestBody: { content: { 'application/xml': {} } },
         responses: { 200: { description: 'Validation result' } },
+      },
+    },
+    '/v1/codes/kpd': {
+      get: {
+        summary: 'Croatia: find KPD 2025 product codes by number or by Croatian words',
+        parameters: [
+          { name: 'q', in: 'query', required: true, schema: { type: 'string' }, example: 'softver' },
+          {
+            name: 'date',
+            in: 'query',
+            schema: { type: 'string', format: 'date' },
+            description: 'Issue date; the list changes on 1 January 2027. Default: today',
+          },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 20, maximum: 100 } },
+        ],
+        responses: { 200: { description: '{ date, items: [{ code, name }] }' } },
       },
     },
     '/v1/participants/{scheme:id}': {

@@ -3,6 +3,10 @@ import { computeTotals, lineNet } from '../src/calc';
 import { centsFrom, dec, formatCents, roundRatio } from '../src/decimal';
 import { isBelgianEnterpriseNumber, isBelgianVat, isIban, smlHostname } from '../src/identifiers';
 import { totalsJson } from '../src/app';
+import { toCii } from '../src/cii';
+import { parseUbl } from '../src/parse';
+import { parseCii } from '../src/parse-cii';
+import { toUbl } from '../src/ubl';
 import { validateInvoice } from '../src/validate';
 import { domestic, exempt, intraCommunity, notSubject, reverseCharge, seller } from './fixtures';
 
@@ -131,10 +135,29 @@ describe('validation rules', () => {
         i.lines[1].id = 'A';
       },
     ],
+    ['BR-29', (i: any) => (i.period = { start: '2026-09-30', end: '2026-09-01' })],
+    ['BR-57', (i: any) => (i.delivery = { date: '2026-09-30', address: { city: 'Gent' } })],
+    [
+      'BR-CO-26',
+      (i: any) => {
+        i.seller = { ...i.seller, vatId: undefined, companyId: undefined };
+      },
+    ],
   ])('reports %s', (rule, mutate) => {
     const inv = clone(domestic);
     mutate(inv);
     expect(rules(inv)).toContain(rule);
+  });
+
+  it('rejects malformed document-level dates with a path', () => {
+    const check = (mutate: (i: any) => void, path: string) => {
+      const inv = clone(domestic);
+      mutate(inv);
+      expect(validateInvoice(inv).errors).toContainEqual(expect.objectContaining({ rule: 'SCHEMA', path }));
+    };
+    check((i) => (i.period = { start: '2026-13-01' }), 'period.start');
+    check((i) => (i.delivery = { ...i.delivery, date: 'soon' }), 'delivery.date');
+    check((i) => (i.precedingInvoice = { number: 'X', issueDate: '14-10-2026' }), 'precedingInvoice.issueDate');
   });
 
   it('applies VAT category rules', () => {
@@ -149,9 +172,40 @@ describe('validation rules', () => {
 
   it('warns rather than fails on unusual but legal input', () => {
     const inv = clone(domestic);
-    inv.lines[0].unitCode = 'XYZ';
+    inv.dueDate = '2026-10-01';
     const r = validateInvoice(inv);
     expect(r.valid).toBe(true);
-    expect(r.warnings.map((w) => w.rule)).toContain('BR-CL-23');
+    expect(r.warnings.map((w) => w.rule)).toContain('ENGINE-DUE');
+  });
+
+  it('checks codes against the complete official lists', () => {
+    const inv = clone(domestic) as any;
+    inv.lines[0].unitCode = 'PCS';
+    inv.lines[1].vat = { category: 'E', exemptionReasonCode: 'VATEX-NOPE' };
+    inv.allowances[0].reasonCode = 'AA';
+    inv.charges[0].reasonCode = '95';
+    inv.currency = 'BGN'; // Bulgaria joined the euro in January 2026
+    inv.buyer.endpoint = { scheme: '9999', id: '1' };
+    expect(rules(inv)).toEqual(expect.arrayContaining(['BR-CL-23', 'BR-CL-22', 'BR-CL-19', 'BR-CL-20', 'BR-05', 'BR-CL-25']));
+    // Uncommon but listed.
+    expect(rules({ ...clone(domestic), lines: [{ name: 'Barrels', quantity: 2, unitCode: 'BLL', unitPrice: 80, vat: { category: 'S', rate: 21 } }] })).toEqual(
+      [],
+    );
+  });
+
+  it('joins different exemption reasons under one VAT category', () => {
+    const inv = clone(exempt);
+    inv.lines[0].vat = { category: 'E', exemptionReason: 'Education', exemptionReasonCode: 'VATEX-EU-132' };
+    inv.lines[1].vat = { category: 'E', exemptionReason: 'Health care' };
+    const e = computeTotals(inv).breakdown.find((b) => b.vat.category === 'E')!;
+    expect(e.vat).toMatchObject({ exemptionReason: 'Education; Health care' });
+    expect(e.vat.exemptionReasonCode).toBeUndefined();
+  });
+
+  it('accepts a local tax number instead of a VAT number (BT-32), in both syntaxes', () => {
+    const inv = { ...clone(domestic), seller: { ...seller, vatId: undefined, taxId: '22/815/08150' } };
+    expect(validateInvoice(inv).errors).toEqual([]);
+    expect(parseUbl(toUbl(inv).xml).invoice.seller.taxId).toBe('22/815/08150');
+    expect(parseCii(toCii(inv).xml).invoice.seller.taxId).toBe('22/815/08150');
   });
 });

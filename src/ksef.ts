@@ -186,7 +186,7 @@ export function toFa3(inv: InvoiceInput, opts: { now?: Date; systemInfo?: string
       el('P_15', money(totals.taxInclusive)),
       rateIn !== undefined && el('KursWalutyZ', formatDec(rateIn, 0)),
       el('Adnotacje', [
-        el('P_16', '2'), // cash accounting method
+        el('P_16', inv.cashAccounting ? '1' : '2'), // cash accounting method
         el('P_17', '2'), // self-billing
         el('P_18', reverse ? '1' : '2'), // reverse charge
         el('P_18A', '2'), // split payment

@@ -2,6 +2,8 @@ node_modules/
 vendor/*
 # The KSeF schemas and documents (MIT, Ministry of Finance) are small and have no stable download, so they are kept here.
 !vendor/ksef/
+# The Croatian Tax Administration's validators, extension schema and examples: small, no versioned download (see vendor/hr/README.md).
+!vendor/hr/
 dist/
 *.log
 *.db

@@ -1,4 +1,4 @@
-// Derives, from the official Factur-X 1.07 / ZUGFeRD 2.5 XSDs (bundled in the Mustang
+// Derives, from the official Factur-X 1.10 / ZUGFeRD 2.6 XSDs (bundled in the Mustang
 // jar, extracted by `npm run rules`), which child elements each CII type allows in each
 // profile. src/facturx-profiles.json is used to prune EN 16931 CII down to a profile.
 //   node scripts/build-facturx-profiles.mjs
@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 
-const dir = join(import.meta.dirname, '..', 'vendor', 'facturx-xsd');
+const dir = join(import.meta.dirname, '..', 'vendor', 'facturx-1.10-xsd');
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '', isArray: (n) => ['xs:complexType', 'xs:element'].includes(n) });
 const out = {};
 for (const profile of ['MINIMUM', 'BASIC-WL', 'BASIC', 'EN16931', 'EXTENDED']) {
