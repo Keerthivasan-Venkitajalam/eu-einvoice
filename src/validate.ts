@@ -430,12 +430,20 @@ function checkVatRules(inv: InvoiceInput, err: Report, warn: Report) {
     if (inv.seller.vatId) err('BR-O-02', 'seller.vatId', 'Category O invoices must not carry the seller VAT identifier.');
     if (inv.buyer.vatId) err('BR-O-02', 'buyer.vatId', 'Category O invoices must not carry the buyer VAT identifier.');
   }
+  // The line (or discount, or charge) the user has to change.
+  const where = (v: VatSpec) => {
+    for (const key of ['lines', 'allowances', 'charges'] as const) {
+      const i = (inv[key] ?? []).findIndex((x) => x.vat?.category === v.category && (x.vat.rate ?? 0) === (v.rate ?? 0));
+      if (i >= 0) return `${key}[${i}].vat.exemptionReason`;
+    }
+    return 'lines';
+  };
   for (const b of totals.breakdown) {
     const v = normaliseVat(b.vat);
     if (['E', 'AE', 'K', 'G', 'O'].includes(v.category) && !v.exemptionReason && !v.exemptionReasonCode)
-      err(`BR-${v.category === 'K' ? 'IC' : v.category}-10`, 'lines', `VAT category ${v.category} needs an exemption reason or VATEX code.`);
+      err(`BR-${v.category === 'K' ? 'IC' : v.category}-10`, where(v), `VAT category ${v.category} needs an exemption reason or VATEX code.`);
     if (['S', 'Z'].includes(v.category) && (v.exemptionReason || v.exemptionReasonCode))
-      err(`BR-${v.category}-10`, 'lines', `VAT category ${v.category} must not carry an exemption reason.`);
+      err(`BR-${v.category}-10`, where(v), `VAT category ${v.category} must not carry an exemption reason.`);
   }
   if (totals.payable < 0n && inv.type !== 'credit-note') warn('ENGINE-NEG', 'lines', 'The amount due is negative; consider issuing a credit note.');
 }

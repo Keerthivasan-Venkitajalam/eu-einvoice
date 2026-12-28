@@ -316,7 +316,7 @@ export function createApp({
           result.errors.push({
             rule,
             path: label,
-            message: `${label} is ${formatCents(stated)} but the lines add up to ${formatCents(computed)}.`,
+            message: `The file says ${formatCents(stated)}, but its lines add up to ${formatCents(computed)}.`,
           } satisfies Issue);
       };
       mismatch('BR-CO-10', 'LineExtensionAmount', parsed.stated.lineExtension, t.lineExtension);

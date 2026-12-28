@@ -141,7 +141,7 @@ details[open]>summary{margin-bottom:10px}
 .out-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .sheet{container-type:inline-size;border-radius:10px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 8px 24px rgba(0,0,0,.09);overflow:hidden}
 .paper{color-scheme:light;color:#1d1d1f;background:#fff;font-size:clamp(9.5px,2.05cqw,15px);line-height:1.45;padding:7cqw 6.5cqw;min-height:118cqw;display:flex;flex-direction:column;overflow-wrap:break-word}
-.paper .m{color:#5f5f66}.paper .gap{color:#a3a3a8}
+.paper .m{color:#5f5f66}.paper .gap{color:#737378;font-style:italic;font-weight:400}
 .paper header{display:flex;justify-content:space-between;gap:2em;margin-bottom:2.6em}
 .paper .from{font-size:1.35em;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .paper .kind{text-align:right;white-space:nowrap}.paper .kind b{display:block;font-size:1.35em;font-weight:700;letter-spacing:-.02em;line-height:1.2}
@@ -203,8 +203,9 @@ main{padding:18px 14px 110px}.parties{grid-template-columns:1fr}.top .title{flex
 .dock{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--side);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--hair)}
 .dock b{display:block;font-size:17px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dock button.st{border:0;background:none;padding:0;text-align:left;font-size:13px;font-weight:600;color:var(--muted)}.dock .st.ok{color:var(--green)}.dock .st.bad{color:var(--red)}.dock>div{flex:1;min-width:0}
 #toast{bottom:84px}}
+@media (max-width:360px){.nav button{padding:0 6px;gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media print{@page{margin:12mm}body{background:#fff}body>*{display:none!important}body>#large[open]{display:block!important;position:static;max-width:none;max-height:none;width:auto;box-shadow:none}#large .bar{display:none}.paper{padding:0;font-size:10.5pt;filter:none!important;min-height:0}}
+@media print{@page{margin:12mm}body{background:#fff}body>*{display:none!important}body>#large[open]{display:block!important;position:static;margin:0;max-width:none;max-height:none;width:auto;overflow:visible;border-radius:0;box-shadow:none}#large .bar{display:none}#large .sheet{overflow:visible;container-type:normal}.paper{padding:1mm;font-size:10.5pt;filter:none!important;min-height:0}}
 </style>
 </head>
 <body>
@@ -219,12 +220,12 @@ main{padding:18px 14px 110px}.parties{grid-template-columns:1fr}.top .title{flex
   </nav>
   <div class="sentbox" id="sentbox"><h2 id="sent-h">Sent</h2><ul id="sent" aria-labelledby="sent-h"></ul></div>
   <div class="foot" data-server>
-    <input class="in" id="key" type="password" placeholder="API key" autocomplete="off" aria-label="API key of this server">
+    <input class="in" id="key" type="password" hidden placeholder="API key" autocomplete="off" aria-label="API key of this server">
     <a href="/docs">API documentation</a>
   </div>
 </header>
 <main id="main" tabindex="-1">
-  <div class="note warnbox" id="auth" role="alert" hidden><p>This server needs an API key. Paste it into the field in the sidebar.</p></div>
+  <div class="note warnbox" id="auth" role="alert" hidden><p>This server needs an API key. Paste it into the field next to “API documentation”.</p></div>
 
   <section id="compose" aria-labelledby="heading">
     <div class="top">
@@ -686,7 +687,7 @@ function adapt() {
   $('#save').className = 'btn ' + (profile === 'hr' ? 'primary' : 'plain');
 }
 const touched = new Set();
-$('#form').addEventListener('focusout', (e) => { const p = e.target.dataset && e.target.dataset.path; if (p) { touched.add(p); markIssues(); } });
+$('#form').addEventListener('focusout', (e) => { const p = e.target.dataset && e.target.dataset.path; if (p) { if (/\.(vatId|bic)$/.test(p)) e.target.value = getPath(inv, p) || ''; touched.add(p); markIssues(); } });
 $('#form').addEventListener('input', (e) => {
   if (e.target.id === 'cash') { if (e.target.checked) inv.cashAccounting = true; else delete inv.cashAccounting; return changed(); }
   const el = e.target.closest('[data-path]');
@@ -694,6 +695,8 @@ $('#form').addEventListener('input', (e) => {
   const path = el.dataset.path;
   let v = el.value.trim();
   if (el.dataset.num) v = v === '' ? '' : toNumber(v);
+  // "BE 0123.456.749" is how people write a VAT number; the file wants BE0123456749.
+  if (/\.(vatId|bic)$/.test(path)) v = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (el.dataset.search) { inv.lines[Number(/\d+/.exec(path)[0])].classifications = v ? [{ scheme: 'CG', code: v }] : undefined; return changed(); }
   const role = /^(seller|buyer)\./.test(path) ? path.split('.')[0] : null;
   const before = role && addressFrom(inv[role]);
@@ -744,13 +747,14 @@ $('#own').addEventListener('click', startFresh);
 // ---- API ---------------------------------------------------------------------
 const keyBox = $('#key');
 keyBox.value = store.get('studio.key', 'sessionStorage') || '';
+keyBox.hidden = !keyBox.value; // shown once the server asks for a key
 keyBox.addEventListener('change', () => { store.set('studio.key', keyBox.value, 'sessionStorage'); $('#auth').hidden = true; changed(); loadSent(); });
 async function api(path, opts = {}) {
   const headers = Object.assign({}, opts.headers);
   if (keyBox.value) headers.authorization = 'Bearer ' + keyBox.value;
   if (opts.json !== undefined) { headers['content-type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
   const res = await fetch(path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers, body: opts.body });
-  if (res.status === 401) $('#auth').hidden = false;
+  if (res.status === 401) $('#auth').hidden = keyBox.hidden = false;
   return res;
 }
 if (!DEMO) fetch('/health').then((r) => r.json()).then((r) => { sandbox = r.transport === 'sandbox'; sendLabel(); }).catch(() => {});
@@ -863,7 +867,8 @@ function labelOf(path) {
 function markIssues() {
   for (const el of $$('#form [data-path]')) {
     const x = issues.find((i) => i.level !== 'warn' && i.path && (i.path === el.dataset.path || (covers(i.path, el.dataset.path) && fieldFor(i.path) === el)));
-    const show = x && (x.level === 'bad' || touched.has(el.dataset.path));
+    const typing = el.dataset.search && el === document.activeElement;
+    const show = x && !typing && (x.level === 'bad' || touched.has(el.dataset.path));
     el.setAttribute('aria-invalid', show ? 'true' : 'false');
     const msg = document.getElementById(el.id + '-e');
     if (msg) msg.textContent = show ? x.message : '';
