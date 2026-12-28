@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-28
+
+### Added
+- Croatia: `profile: "hr"` writes eRačun under Fiskalizacija 2.0 (HR CIUS 2025 with its extension, UBL), and checks the HR-BR rules. VAT labels, Croatian exemption texts, the business process and OIB-based addresses are filled in. Amounts passed on outside VAT, such as deposits, and cash accounting are covered. Checked with the Tax Administration's validators for 2026 and for 2027, its schema and its examples. Sending is left to an information intermediary.
+- `GET /v1/codes/kpd`: finds KPD 2025 product codes by number or Croatian words, for the list valid on a given date. The list changes on 1 January 2027.
+- Peppol's national rules (Germany, Denmark, Iceland, Italy, the Netherlands, Norway, Sweden) and identifier checks run in the engine, and are compared with the official Schematron one fault at a time.
+- Fields: other party identifiers (BT-29, BT-46), local tax number (BT-32), product classifications (BT-158), time of issue (Croatia's HR-BT-2), business process, cash accounting.
+- `/v1/invoices/validate` returns `draftTotals` while an invoice is still incomplete.
+- Studio: the invoice as the customer sees it, live and printable; problems in plain words with a link to the field, split into "to fill in" and "to correct"; examples for five countries; search for Croatian product codes; amounts and VAT numbers accepted the way people write them.
+
+### Changed
+- Peppol BIS Billing rules 3.0.20 → 3.0.22 (in force) and 3.1.0 (mandatory from 22 February 2027). Documents must pass both.
+- Factur-X 1.09 / ZUGFeRD 2.5 → 1.10 / 2.6, validated with Mustang 2.27.0. That release also fixes a security problem in the validator (GHSA-5mj9-cgm5-f5x2).
+- Currencies, units, countries, identifier schemes and exemption codes are checked against the complete official lists.
+- The table of legal dates in the README is corrected, with a source for each: Germany, France, Poland, Belgium, Spain; Croatia and Slovakia are new.
+- The Studio as a single file grew from 684 kB to about 1 MB, mostly the Croatian product codes.
+
+### Fixed
+- Invoices that break Peppol's national or identifier rules were reported as valid.
+- Withdrawn codes such as the currency DEM were accepted.
+- Received exempt invoices lost their exemption reason and could then fail BR-E-10.
+- Received files were rejected for things the standard allows: a credit note without a due date, a seller identified only by BT-29, an account number the engine cannot verify (now a warning).
+- The stated totals of a received file were not compared when another rule had already failed.
+- Factur-X MINIMUM repeated the buyer's address and VAT number, which that profile does not use.
+- A missing exemption reason now points to its line instead of to all lines.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
@@ -66,7 +92,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - First release: Peppol BIS Billing 3.0 UBL generation and validation, exact decimal totals, Belgian identifier checks, Peppol participant lookup, HTTP API with idempotent sending, SQLite store and Docker image.
 
-[Unreleased]: ../../compare/v1.3.0...HEAD
+[Unreleased]: ../../compare/v1.4.0...HEAD
+[1.5.0]: ../../compare/v1.4.0...HEAD
+[1.4.0]: ../../releases/tag/v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0

@@ -7,6 +7,14 @@
 | Inter, Inter Tight | `assets/Inter*.ttf` | SIL Open Font License 1.1 (`assets/INTER-OFL.txt`) |
 | Compact sRGB ICC profile (saucecontrol/Compact-ICC-Profiles) | `assets/sRGB-v2-micro.icc` | CC0-1.0 (`assets/COMPACT-ICC-LICENSE`) |
 | Hono, @hono/node-server, fast-xml-parser, pdf-lib, @pdf-lib/fontkit, uqr (QR encoder) | bundled in `dist/server.mjs` | MIT |
+| KPD 2025 product codes and names | `src/kpd.json` | Croatian classification published in Narodne novine 151/2024 and 119/2026 (official text) |
+| Code lists (currencies, units, countries, schemes, VATEX) | `src/codelists.json` | Codes taken from the CEN EN 16931 validation artefacts (EUPL-1.2) and the OpenPeppol BIS Billing Schematron |
+
+## In the repository, used only by the tests
+
+| Component | Where | Terms |
+|---|---|---|
+| eRačun validators, extension schema and examples | `vendor/hr` | Source: Porezna uprava (Croatian Tax Administration), porezna.gov.hr; reuse is allowed when the source is named. File list and checksums in `vendor/hr/README.md` |
 
 ## Used only by the tests (fetched into `vendor/`, never redistributed)
 

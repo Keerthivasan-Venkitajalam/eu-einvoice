@@ -210,12 +210,15 @@ console.log('XRechnung rules ready');
 // Mustang (Java), the reference ZUGFeRD/Factur-X validator: PDF/A-3 (veraPDF) plus the
 // embedded XML. Optional: the Factur-X tests use it when Java is available.
 const MUSTANG = '2.27.0';
+const MUSTANG_SHA256 = '731ec37f62048202ca28b0d05c4e66ec96363acd547ae0c39fec1d979a83bb70';
 const mustangJar = join(import.meta.dirname, '..', 'vendor', `Mustang-CLI-${MUSTANG}.jar`);
 if (!existsSync(mustangJar) && !process.argv.includes('--no-mustang')) {
   const url = `https://github.com/ZUGFeRD/mustangproject/releases/download/core-${MUSTANG}/Mustang-CLI-${MUSTANG}.jar`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  writeFileSync(mustangJar, new Uint8Array(await res.arrayBuffer()));
+  const jar = new Uint8Array(await res.arrayBuffer());
+  if (sha256(jar) !== MUSTANG_SHA256) throw new Error(`Mustang ${MUSTANG}: checksum mismatch ${sha256(jar)}`);
+  writeFileSync(mustangJar, jar);
   console.log('Mustang validator in', mustangJar);
 }
 

@@ -97,7 +97,7 @@ export const OPENAPI = {
           },
           number: { type: 'string' },
           issueDate: { type: 'string', format: 'date' },
-          issueTime: { type: 'string', example: '14:05:00', description: 'BT-168, required in Croatia' },
+          issueTime: { type: 'string', example: '14:05:00', description: 'HR-BT-2, required in Croatia' },
           process: {
             type: 'string',
             example: 'P1',

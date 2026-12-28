@@ -104,7 +104,7 @@ export interface InvoiceInput {
   number: string;
   /** BT-2, YYYY-MM-DD */
   issueDate: string;
-  /** BT-168, HH:MM:SS. Required in Croatia. */
+  /** HR-BT-2, HH:MM:SS. Required in Croatia. */
   issueTime?: string;
   /** BT-23: Croatia's business process, P1 to P12 or P99:… (default P1; P9 or P10 for credit notes). Other profiles set their own. */
   process?: string;
