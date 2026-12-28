@@ -4,6 +4,8 @@
 *.jpg binary
 *.ico binary
 *.pdf binary
+# Kept byte for byte, so their checksums can be compared with the official downloads.
+vendor/hr/** -text
 *.ttf binary
 *.otf binary
 *.woff2 binary

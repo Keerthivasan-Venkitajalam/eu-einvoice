@@ -1,4 +1,5 @@
 import { computeTotals, normaliseVat } from './calc';
+import { croatianExtension, HR_NS, prepareCroatian, tagged, withTaggedReasons } from './croatia';
 import { dec, formatCents, formatDec } from './decimal';
 import type { Address, AllowanceCharge, InvoiceInput, Line, Party, Totals, VatSpec } from './model';
 import { PROFILE_IDS, profileOf } from './profiles';
@@ -22,17 +23,22 @@ export interface UblResult {
 }
 
 /** Builds a UBL invoice or credit note for the invoice's profile (Peppol BIS 3.0 by default). Call validateInvoice() first. */
-export function toUbl(inv: InvoiceInput): UblResult {
-  const totals = computeTotals(inv);
+export function toUbl(input: InvoiceInput): UblResult {
+  const hr = profileOf(input.profile) === 'hr';
+  const inv = hr ? prepareCroatian(input) : input;
+  const totals = computeTotals(hr ? withTaggedReasons(inv) : inv);
   const credit = inv.type === 'credit-note';
   const cur = inv.currency;
   const amount = (name: string, cents: bigint) => el(name, formatCents(cents), { currencyID: cur });
 
+  const extension = hr ? croatianExtension(inv) : null;
   const root = el(credit ? 'CreditNote' : 'Invoice', [
+    extension,
     el('cbc:CustomizationID', PROFILE_IDS[profileOf(inv.profile)].customizationId),
-    el('cbc:ProfileID', PROFILE_IDS[profileOf(inv.profile)].processId),
+    el('cbc:ProfileID', hr ? inv.process : PROFILE_IDS[profileOf(inv.profile)].processId),
     el('cbc:ID', inv.number),
     el('cbc:IssueDate', inv.issueDate),
+    hr && el('cbc:IssueTime', inv.issueTime),
     !credit && el('cbc:DueDate', inv.dueDate),
     el(credit ? 'cbc:CreditNoteTypeCode' : 'cbc:InvoiceTypeCode', credit ? '381' : '380'),
     el('cbc:Note', inv.note),
@@ -47,7 +53,10 @@ export function toUbl(inv: InvoiceInput): UblResult {
         el('cac:InvoiceDocumentReference', [el('cbc:ID', inv.precedingInvoice.number), el('cbc:IssueDate', inv.precedingInvoice.issueDate)]),
       ]),
     el('cac:ContractDocumentReference', [el('cbc:ID', inv.contractReference)]),
-    el('cac:AccountingSupplierParty', [party(inv.seller, true)]),
+    el('cac:AccountingSupplierParty', [
+      party(inv.seller, true, hr ? 'FRE' : 'TAX'),
+      hr && inv.seller.operator && el('cac:SellerContact', [el('cbc:ID', inv.seller.operator.id), el('cbc:Name', inv.seller.operator.name)]),
+    ]),
     el('cac:AccountingCustomerParty', [party(inv.buyer, false)]),
     inv.delivery &&
       el('cac:Delivery', [
@@ -57,8 +66,8 @@ export function toUbl(inv: InvoiceInput): UblResult {
       ]),
     paymentMeans(inv, credit),
     el('cac:PaymentTerms', [el('cbc:Note', inv.payment?.terms)]),
-    ...(inv.allowances ?? []).map((a) => allowanceCharge(a, false, cur, true)),
-    ...(inv.charges ?? []).map((c) => allowanceCharge(c, true, cur, true)),
+    ...(inv.allowances ?? []).map((a) => allowanceCharge(a, false, cur, true, hr)),
+    ...(inv.charges ?? []).map((c) => allowanceCharge(c, true, cur, true, hr)),
     el('cac:TaxTotal', [
       amount('cbc:TaxAmount', totals.taxTotal),
       ...totals.breakdown.map((b) =>
@@ -77,10 +86,11 @@ export function toUbl(inv: InvoiceInput): UblResult {
       inv.prepaidAmount !== undefined && amount('cbc:PrepaidAmount', totals.prepaid),
       amount('cbc:PayableAmount', totals.payable),
     ]),
-    ...inv.lines.map((l, i) => line(l, totals.lines[i].id, totals.lines[i].net, cur, credit)),
+    ...inv.lines.map((l, i) => line(l, totals.lines[i].id, totals.lines[i].net, cur, credit, hr)),
   ])!;
 
-  root.attrs = credit ? { xmlns: NS.creditNote, 'xmlns:cac': NS.cac, 'xmlns:cbc': NS.cbc } : { xmlns: NS.invoice, 'xmlns:cac': NS.cac, 'xmlns:cbc': NS.cbc };
+  root.attrs = { xmlns: credit ? NS.creditNote : NS.invoice, 'xmlns:cac': NS.cac, 'xmlns:cbc': NS.cbc };
+  if (extension) Object.assign(root.attrs, { 'xmlns:ext': HR_NS.ext, 'xmlns:hrextac': HR_NS.hrextac });
   return { xml: `<?xml version="1.0" encoding="UTF-8"?>\n${serialise(root)}\n`, totals };
 }
 
@@ -99,12 +109,14 @@ function address(name: string, a: Address) {
   ]);
 }
 
-function party(p: Party, seller: boolean) {
+function party(p: Party, seller: boolean, taxScheme = 'TAX') {
   return el('cac:Party', [
     p.endpoint && el('cbc:EndpointID', p.endpoint.id, { schemeID: p.endpoint.scheme }),
+    p.partyId && el('cac:PartyIdentification', [el('cbc:ID', p.partyId, { schemeID: p.partyIdScheme })]),
     p.tradingName && el('cac:PartyName', [el('cbc:Name', p.tradingName)]),
     address('cac:PostalAddress', p.address),
     p.vatId && el('cac:PartyTaxScheme', [el('cbc:CompanyID', p.vatId), el('cac:TaxScheme', [el('cbc:ID', 'VAT')])]),
+    seller && p.taxId && el('cac:PartyTaxScheme', [el('cbc:CompanyID', p.taxId), el('cac:TaxScheme', [el('cbc:ID', taxScheme)])]),
     el('cac:PartyLegalEntity', [
       el('cbc:RegistrationName', p.name),
       el('cbc:CompanyID', p.companyId, { schemeID: p.companyIdScheme }),
@@ -130,10 +142,14 @@ function paymentMeans(inv: InvoiceInput, credit: boolean) {
   ]);
 }
 
-function taxCategory(name: string, raw: VatSpec, withExemption: boolean) {
+function taxCategory(name: string, raw: VatSpec, breakdown: boolean, hr = false) {
   const vat = normaliseVat(raw);
+  // Croatian lines and charges also carry their national label and the exemption reason.
+  const label = hr && !breakdown && vat.label;
+  const withExemption = breakdown || (label && ['E', 'O'].includes(vat.category));
   return el(name, [
     el('cbc:ID', vat.category),
+    label && el('cbc:Name', label),
     vat.rate !== undefined && el('cbc:Percent', formatDec(dec(vat.rate))),
     withExemption && el('cbc:TaxExemptionReasonCode', vat.exemptionReasonCode),
     withExemption && el('cbc:TaxExemptionReason', vat.exemptionReason),
@@ -141,17 +157,17 @@ function taxCategory(name: string, raw: VatSpec, withExemption: boolean) {
   ]);
 }
 
-function allowanceCharge(a: AllowanceCharge, charge: boolean, cur: string, documentLevel: boolean) {
+function allowanceCharge(a: AllowanceCharge, charge: boolean, cur: string, documentLevel: boolean, hr = false) {
   return el('cac:AllowanceCharge', [
     el('cbc:ChargeIndicator', String(charge)),
     el('cbc:AllowanceChargeReasonCode', a.reasonCode),
-    el('cbc:AllowanceChargeReason', a.reason),
+    el('cbc:AllowanceChargeReason', hr ? tagged(a.vat, a.reason) : a.reason),
     el('cbc:Amount', formatDec(dec(a.amount)), { currencyID: cur }),
-    documentLevel && a.vat && taxCategory('cac:TaxCategory', a.vat, false),
+    documentLevel && a.vat && taxCategory('cac:TaxCategory', a.vat, false, hr),
   ]);
 }
 
-function line(l: Line, id: string, net: bigint, cur: string, credit: boolean) {
+function line(l: Line, id: string, net: bigint, cur: string, credit: boolean, hr: boolean) {
   return el(credit ? 'cac:CreditNoteLine' : 'cac:InvoiceLine', [
     el('cbc:ID', id),
     el('cbc:Note', l.note),
@@ -167,7 +183,10 @@ function line(l: Line, id: string, net: bigint, cur: string, credit: boolean) {
       el('cac:BuyersItemIdentification', [el('cbc:ID', l.buyerItemId)]),
       el('cac:SellersItemIdentification', [el('cbc:ID', l.sellerItemId)]),
       l.standardItemId && el('cac:StandardItemIdentification', [el('cbc:ID', l.standardItemId.id, { schemeID: l.standardItemId.scheme })]),
-      taxCategory('cac:ClassifiedTaxCategory', l.vat, false),
+      ...(l.classifications ?? []).map((c) =>
+        el('cac:CommodityClassification', [el('cbc:ItemClassificationCode', c.code, { listID: c.scheme, listVersionID: c.version })]),
+      ),
+      taxCategory('cac:ClassifiedTaxCategory', hr ? { ...l.vat, exemptionReason: tagged(l.vat, l.vat.exemptionReason) } : l.vat, false, hr),
     ]),
     el('cac:Price', [
       el('cbc:PriceAmount', formatDec(dec(l.unitPrice)), { currencyID: cur }),

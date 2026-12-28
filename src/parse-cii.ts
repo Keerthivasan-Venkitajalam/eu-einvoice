@@ -22,6 +22,7 @@ const parser = new XMLParser({
       'SpecifiedTradeSettlementPaymentMeans',
       'SpecifiedTaxRegistration',
       'SpecifiedTradePaymentTerms',
+      'DesignatedProductClassification',
     ].includes(name),
 });
 
@@ -136,14 +137,19 @@ function address(a: X): Address {
   });
 }
 
+const first = (v: X): X => (Array.isArray(v) ? v[0] : v);
+
 function party(p: X): Party {
   const legal = p?.SpecifiedLegalOrganization;
   const contact = p?.DefinedTradeContact;
-  const vat = (p?.SpecifiedTaxRegistration ?? []).find((t: X) => t?.ID?.['@schemeID'] === 'VA');
+  const registration = (scheme: string) => text((p?.SpecifiedTaxRegistration ?? []).find((t: X) => t?.ID?.['@schemeID'] === scheme)?.ID);
   return clean({
     name: text(p?.Name) ?? '',
     tradingName: text(legal?.TradingBusinessName),
-    vatId: text(vat?.ID),
+    vatId: registration('VA'),
+    taxId: registration('FC'),
+    partyId: text(first(p?.ID)) ?? text(first(p?.GlobalID)),
+    partyIdScheme: p?.ID ? undefined : first(p?.GlobalID)?.['@schemeID'],
     companyId: text(legal?.ID),
     companyIdScheme: legal?.ID?.['@schemeID'],
     legalForm: text(p?.Description),
@@ -195,10 +201,15 @@ function line(l: X, header: Map<string, X>): Line {
     unitCode: qty?.['@unitCode'],
     unitPrice: num(ag.NetPriceProductTradePrice?.ChargeAmount) ?? 0,
     priceBaseQuantity: num(ag.NetPriceProductTradePrice?.BasisQuantity),
-    vat: clean({ category: v.category, rate: v.rate }),
+    vat: v,
     sellerItemId: text(p.SellerAssignedID),
     buyerItemId: text(p.BuyerAssignedID),
     standardItemId: p.GlobalID ? { scheme: p.GlobalID['@schemeID'] ?? '', id: text(p.GlobalID) ?? '' } : undefined,
+    classifications: nonEmpty(
+      ((p.DesignatedProductClassification ?? []) as X[]).map((c) =>
+        clean({ scheme: c?.ClassCode?.['@listID'] ?? '', code: text(c?.ClassCode) ?? '', version: c?.ClassCode?.['@listVersionID'] as string | undefined }),
+      ),
+    ),
     allowances: nonEmpty(acs.filter((ac) => !isCharge(ac)).map((ac) => allowance(ac))),
     charges: nonEmpty(acs.filter(isCharge).map((ac) => allowance(ac))),
     period: st.BillingSpecifiedPeriod

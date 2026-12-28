@@ -72,12 +72,12 @@ export const DOCS_HTML = `<!doctype html>
 </head>
 <body>
 <main>
-  <p class="eyebrow">Peppol BIS 3.0 · XRechnung 3.0 · Factur-X · RO e-Factura · KSeF</p>
+  <p class="eyebrow">Peppol BIS 3.0 · XRechnung 3.0 · Factur-X · RO e-Factura · eRačun · KSeF</p>
   <h1>E-invoicing,<br>without the XML.</h1>
   <p class="lede">Send a simple JSON invoice. Get back validated UBL, every total computed to the cent, and errors that say exactly what to fix.</p>
   <p class="cta"><a class="button" href="/studio">Open Invoice Studio</a><a href="/openapi.json">OpenAPI 3.1 schema ›</a></p>
   <ul class="facts">
-    <li>UBL 2.1</li><li>CII D16B</li><li>Factur-X PDF/A-3 (all profiles)</li><li>CIUS-RO (ANAF)</li><li>KSeF FA(3)</li><li>CEN EN 16931 rules</li><li>Peppol rules</li><li>XRechnung (KoSIT)</li><li>Belgian KBO/BCE</li><li>Exact decimals</li>
+    <li>UBL 2.1</li><li>CII D16B</li><li>Factur-X PDF/A-3 (all profiles)</li><li>CIUS-RO (ANAF)</li><li>HR CIUS 2025</li><li>KSeF FA(3)</li><li>CEN EN 16931 rules</li><li>Peppol rules</li><li>XRechnung (KoSIT)</li><li>Belgian KBO/BCE</li><li>Exact decimals</li>
   </ul>
 
   <h2>Try it</h2>

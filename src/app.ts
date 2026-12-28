@@ -8,11 +8,13 @@ import { DOCS_HTML } from './docs';
 import { STUDIO_HTML } from './studio';
 import { computeTotals } from './calc';
 import { centsFrom, formatCents } from './decimal';
-import { isBelgianEnterpriseNumber, isBelgianVat, smlHostname } from './identifiers';
-import { EAS } from './codes';
+import { isBelgianVat, smlHostname } from './identifiers';
+import { EAS, PEPPOL_EAS } from './codes';
+import { searchKpd } from './croatia';
 import type { InvoiceInput, Totals } from './model';
 import { parseUbl, UblParseError } from './parse';
 import { lookupParticipant, type ParticipantLookup } from './peppol';
+import { identifierIssue } from './peppol-rules';
 import { MemoryStore, type InvoiceStore } from './store';
 import type { AccessPointProvider, DeliveryStatus } from './transport';
 import { toUbl } from './ubl';
@@ -23,8 +25,8 @@ import { checkPoland, toFa3 } from './ksef';
 import { invoiceVerificationUrl, type KsefEnv, qrSvg } from './ksef-qr';
 import type { Channel } from './store';
 import { parseAny } from './parse-cii';
-import { profileFromCustomizationId } from './profiles';
-import { validateInvoice, type Issue } from './validate';
+import { PROFILE_IDS, profileFromCustomizationId } from './profiles';
+import { type Issue, type ValidationResult, validateInvoice } from './validate';
 import { OPENAPI } from './openapi';
 import {
   checkInvoiceResponse,
@@ -63,6 +65,13 @@ function keyMatches(token: string, keys: string[]): boolean {
     const b = Buffer.from(k);
     return b.length === t.length && timingSafeEqual(b, t);
   });
+}
+
+/** In CII, credit notes need a due date or payment terms too: there the official rule is an error. */
+function strictForCii(result: ValidationResult): ValidationResult {
+  const due = result.warnings.filter((w) => w.rule === 'BR-CO-25');
+  if (!due.length) return result;
+  return { valid: false, errors: [...result.errors, ...due], warnings: result.warnings.filter((w) => w.rule !== 'BR-CO-25') };
 }
 
 /** JSON-friendly totals (decimal strings). */
@@ -167,7 +176,13 @@ export function createApp({
   app.post('/v1/invoices/validate', async (c) => {
     const body = await readJson(c);
     const result = validateInvoice(body);
-    return c.json({ ...result, totals: result.valid ? totalsJson(computeTotals(body as InvoiceInput)) : undefined });
+    if (result.valid) return c.json({ ...result, totals: totalsJson(computeTotals(body as InvoiceInput)) });
+    // While an invoice is being written its totals are still useful, when they can be computed at all.
+    let draftTotals: ReturnType<typeof totalsJson> | undefined;
+    try {
+      draftTotals = totalsJson(computeTotals(body as InvoiceInput));
+    } catch {}
+    return c.json({ ...result, draftTotals });
   });
 
   app.post('/v1/invoices/ubl', async (c) => {
@@ -194,7 +209,12 @@ export function createApp({
 
   app.post('/v1/invoices/cii', async (c) => {
     const body = await readJson(c);
-    const result = validateInvoice(body);
+    const result = strictForCii(validateInvoice(body));
+    // The Croatian specification defines UBL only, and its extension has no CII form.
+    if ((body as InvoiceInput | null)?.profile === 'hr') {
+      result.valid = false;
+      result.errors.push({ rule: 'HR-UBL', path: 'profile', message: 'Croatia accepts eRačun as UBL only; use /v1/invoices/ubl.' });
+    }
     if (!result.valid) return c.json(result, 422);
     const { xml, totals } = toCii(body as InvoiceInput);
     const warnings = [...result.warnings, ...deliveryDateWarnings(body as InvoiceInput)];
@@ -205,7 +225,7 @@ export function createApp({
   /** Factur-X / ZUGFeRD (EN 16931 profile): a PDF/A-3 invoice with the CII XML inside. */
   app.post('/v1/invoices/facturx', async (c) => {
     const body = (await readJson(c)) as InvoiceInput;
-    const result = validateInvoice({ ...body, profile: 'en16931' });
+    const result = strictForCii(validateInvoice({ ...body, profile: 'en16931' }));
     if (!result.valid) return c.json(result, 422);
     const profile = (c.req.query('profile') ?? 'EN16931').toUpperCase().replace('BASICWL', 'BASIC-WL').replace('BASIC_WL', 'BASIC-WL');
     if (!FACTURX_PROFILES.includes(profile as never)) return c.json({ error: `profile must be one of ${FACTURX_PROFILES.join(', ')}` }, 400);
@@ -279,8 +299,18 @@ export function createApp({
     const fx = FACTURX_PROFILES.find((p) => FACTURX_IDS[p] === parsed.customizationId);
     if (fx === 'MINIMUM' || fx === 'BASIC-WL') return c.json({ ...headerOnlyCheck(parsed), syntax: parsed.syntax, profile: null, facturxProfile: fx });
     const result = validateInvoice(parsed.invoice);
-    if (result.valid) {
-      const t = computeTotals(parsed.invoice);
+    // Account numbers are checked more strictly here than by the official rules (which know nothing of
+    // IBAN check digits): a received document stays valid, with a warning.
+    const accounts = result.errors.filter((e) => ['ENGINE-IBAN', 'ENGINE-BIC'].includes(e.rule));
+    result.errors = result.errors.filter((e) => !accounts.includes(e));
+    result.warnings.unshift(...accounts);
+    let t: Totals | undefined;
+    try {
+      t = computeTotals(parsed.invoice);
+    } catch {
+      // Reported above: something the totals depend on is missing or not a number.
+    }
+    if (t) {
       const mismatch = (rule: string, label: string, stated: bigint | undefined, computed: bigint) => {
         if (stated !== undefined && stated !== computed)
           result.errors.push({
@@ -294,8 +324,8 @@ export function createApp({
       mismatch('BR-CO-14', 'TaxAmount', parsed.stated.taxTotal, t.taxTotal);
       mismatch('BR-CO-15', 'TaxInclusiveAmount', parsed.stated.taxInclusive, t.taxInclusive);
       mismatch('BR-CO-16', 'PayableAmount', parsed.stated.payable, t.payable);
-      result.valid = result.errors.length === 0;
     }
+    result.valid = result.errors.length === 0;
     if (parsed.customizationId && !profileFromCustomizationId(parsed.customizationId) && !fx)
       result.warnings.push({ rule: 'CUSTOMIZATION', path: 'CustomizationID', message: `Unknown specification identifier: ${parsed.customizationId}` });
     return c.json({ ...result, syntax: parsed.syntax, profile: parsed.invoice.profile ?? null, ...(fx ? { facturxProfile: fx } : {}) });
@@ -303,13 +333,24 @@ export function createApp({
   app.post('/v1/inbound/validate', validateRoute);
   app.post('/v1/ubl/validate', validateRoute);
 
+  /** Croatia: finds KPD 2025 product codes by number or by Croatian words. */
+  app.get('/v1/codes/kpd', (c) => {
+    const date = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return c.json({ error: 'date must be YYYY-MM-DD' }, 400);
+    const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 20) || 20, 1), 100);
+    return c.json({ date, items: searchKpd(c.req.query('q') ?? '', date, limit) });
+  });
+
   app.get('/v1/participants/:participant', async (c) => {
     const [scheme, ...rest] = c.req.param('participant').split(':');
     const id = rest.join(':');
     if (!scheme || !id) return c.json({ error: 'Use scheme:id, for example 0208:0123456749' }, 400);
     const checks: Issue[] = [];
-    if (!EAS.has(scheme)) checks.push({ rule: 'BR-CL-25', path: 'scheme', message: `${scheme} is not a Peppol EAS code.` });
-    if (scheme === '0208' && !isBelgianEnterpriseNumber(id)) checks.push({ rule: 'BE-0208', path: 'id', message: 'Not a valid Belgian enterprise number.' });
+    if (!EAS.has(scheme)) checks.push({ rule: 'BR-CL-25', path: 'scheme', message: `${scheme} is not an electronic address scheme (EAS).` });
+    else if (!PEPPOL_EAS.has(scheme))
+      checks.push({ rule: 'PEPPOL-EN16931-CL008', path: 'scheme', message: `Peppol does not route the address scheme ${scheme}.` });
+    const issue = identifierIssue(scheme, id);
+    if (issue) checks.push({ rule: issue.rule, path: 'id', message: issue.message });
     if (scheme === '9925' && !isBelgianVat(id.toUpperCase())) checks.push({ rule: 'BE-9925', path: 'id', message: 'Not a valid Belgian VAT number.' });
     const response: Record<string, unknown> = {
       participant: `${scheme}:${id}`,
@@ -347,6 +388,12 @@ export function createApp({
     if (requested && !['peppol', 'anaf', 'ksef'].includes(requested)) return c.json({ error: 'channel must be peppol, anaf or ksef' }, 400);
     // Romanian (CIUS-RO) invoices go to ANAF unless a channel is named.
     const channel = (requested ?? (body?.profile === 'ro' ? 'anaf' : 'peppol')) as Channel;
+    // Croatian invoices travel between information intermediaries, not over Peppol.
+    if (body?.profile === 'hr')
+      return c.json(
+        { error: `Sending ${PROFILE_IDS.hr.label} documents is not supported: create the UBL here and hand it to your information intermediary.` },
+        501,
+      );
     const provider = providerFor(channel);
     if (!provider) return c.json({ error: `The ${channel} channel is not configured on this server (see DEPLOY.md).` }, 501);
 

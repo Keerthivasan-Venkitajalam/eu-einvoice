@@ -52,7 +52,7 @@ describe('Factur-X', () => {
     'passes Mustang: PDF/A-3b (veraPDF) and the Factur-X EN 16931 rules',
     async () => {
       const out = mustangReport((await toFacturX(domestic)).pdf);
-      expect(out).toContain('isCompliant=true');
+      expect(out).toContain('isCompliant="true"');
       expect(out).toMatch(/<failed>0<\/failed>/);
       expect(out).toMatch(/<\/xml>\s*<summary status="valid"\/>/);
     },

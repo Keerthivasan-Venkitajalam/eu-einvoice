@@ -9,7 +9,7 @@ import FX_TYPES from './facturx-profiles.json' with { type: 'json' };
 export type FacturXProfile = 'MINIMUM' | 'BASIC-WL' | 'BASIC' | 'EN16931' | 'EXTENDED';
 export const FACTURX_PROFILES: FacturXProfile[] = ['MINIMUM', 'BASIC-WL', 'BASIC', 'EN16931', 'EXTENDED'];
 
-/** BT-24 for each Factur-X profile. Unchanged from Factur-X 1.07 through 1.09 (ZUGFeRD 2.3 to 2.5). */
+/** BT-24 for each Factur-X profile. Unchanged from Factur-X 1.07 through 1.10 (ZUGFeRD 2.3 to 2.6). */
 export const FACTURX_IDS: Record<FacturXProfile, string> = {
   MINIMUM: 'urn:factur-x.eu:1p0:minimum',
   'BASIC-WL': 'urn:factur-x.eu:1p0:basicwl',
@@ -64,7 +64,7 @@ export function toCii(inv: InvoiceInput, opts: { facturx?: FacturXProfile } = {}
   const credit = inv.type === 'credit-note';
   const cur = inv.currency;
   const ids = PROFILE_IDS[profileOf(inv.profile)];
-  // Factur-X EXTENDED (1.09 rules BR-FXEXT-*-08rev) repeats the VAT exemption reason on lines and allowances.
+  // Factur-X EXTENDED (rules BR-FXEXT-*-08rev, since 1.09) repeats the VAT exemption reason on lines and allowances.
   const extended = opts.facturx === 'EXTENDED';
   const amount = (name: string, cents: bigint, withCurrency = false) => el(name, formatCents(cents), withCurrency ? { currencyID: cur } : undefined);
 
@@ -84,7 +84,7 @@ export function toCii(inv: InvoiceInput, opts: { facturx?: FacturXProfile } = {}
       el('ram:ApplicableHeaderTradeAgreement', [
         el('ram:BuyerReference', inv.buyerReference),
         tradeParty('ram:SellerTradeParty', inv.seller, true),
-        tradeParty('ram:BuyerTradeParty', inv.buyer, false),
+        tradeParty('ram:BuyerTradeParty', inv.buyer, false, opts.facturx === 'MINIMUM'),
         el('ram:BuyerOrderReferencedDocument', [el('ram:IssuerAssignedID', inv.orderReference)]),
         el('ram:ContractReferencedDocument', [el('ram:IssuerAssignedID', inv.contractReference)]),
       ]),
@@ -151,8 +151,10 @@ function address(a: Address) {
   ]);
 }
 
-function tradeParty(name: string, p: Party, seller: boolean) {
+/** Factur-X MINIMUM names the buyer without address and VAT number (`brief`). */
+function tradeParty(name: string, p: Party, seller: boolean, brief = false) {
   return el(name, [
+    !brief && p.partyId && (p.partyIdScheme ? el('ram:GlobalID', p.partyId, { schemeID: p.partyIdScheme }) : el('ram:ID', p.partyId)),
     el('ram:Name', p.name),
     seller && el('ram:Description', p.legalForm),
     (p.companyId || p.tradingName) &&
@@ -163,9 +165,10 @@ function tradeParty(name: string, p: Party, seller: boolean) {
         p.contact.phone && el('ram:TelephoneUniversalCommunication', [el('ram:CompleteNumber', p.contact.phone)]),
         p.contact.email && el('ram:EmailURIUniversalCommunication', [el('ram:URIID', p.contact.email)]),
       ]),
-    address(p.address),
+    !brief && address(p.address),
     p.endpoint && el('ram:URIUniversalCommunication', [el('ram:URIID', p.endpoint.id, { schemeID: p.endpoint.scheme })]),
-    p.vatId && el('ram:SpecifiedTaxRegistration', [el('ram:ID', p.vatId, { schemeID: 'VA' })]),
+    !brief && p.vatId && el('ram:SpecifiedTaxRegistration', [el('ram:ID', p.vatId, { schemeID: 'VA' })]),
+    seller && p.taxId && el('ram:SpecifiedTaxRegistration', [el('ram:ID', p.taxId, { schemeID: 'FC' })]),
   ]);
 }
 
@@ -229,6 +232,9 @@ function line(l: Line, id: string, net: bigint, extended = false) {
       el('ram:BuyerAssignedID', l.buyerItemId),
       el('ram:Name', l.name),
       el('ram:Description', l.description),
+      ...(l.classifications ?? []).map((c) =>
+        el('ram:DesignatedProductClassification', [el('ram:ClassCode', c.code, { listID: c.scheme, listVersionID: c.version })]),
+      ),
     ]),
     el('ram:SpecifiedLineTradeAgreement', [
       el('ram:BuyerOrderReferencedDocument', [el('ram:LineID', l.orderLineReference)]),

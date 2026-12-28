@@ -2,6 +2,18 @@ import { DEFAULT_EXEMPTIONS } from './codes';
 import { centsFrom, dec, roundRatio, SCALE } from './decimal';
 import type { InvoiceInput, Line, Totals, VatSpec } from './model';
 
+/**
+ * EN 16931 has one breakdown per VAT category and rate, so different exemption reasons under one
+ * of them are joined. A code only survives when every part has the same one.
+ */
+function mergeReasons(a: VatSpec, b: VatSpec): VatSpec {
+  if (a.exemptionReason === b.exemptionReason && a.exemptionReasonCode === b.exemptionReasonCode) return a;
+  const texts = [a, b].flatMap((v) => (v.exemptionReason ?? v.exemptionReasonCode ?? '').split('; ')).filter(Boolean);
+  const out = { ...a, exemptionReason: [...new Set(texts)].join('; ') || undefined };
+  if (a.exemptionReasonCode !== b.exemptionReasonCode) delete out.exemptionReasonCode;
+  return out;
+}
+
 /** Fills in defaults the client may omit: exemption reasons for AE/K/G/O, line ids. */
 export function normaliseVat(vat: VatSpec): VatSpec {
   const def = DEFAULT_EXEMPTIONS[vat.category];
@@ -42,6 +54,7 @@ export function computeTotals(inv: InvoiceInput): Totals {
     const v = normaliseVat(vat);
     const key = vatKey(v);
     const g = groups.get(key) ?? { vat: v, taxable: 0n };
+    g.vat = mergeReasons(g.vat, v);
     g.taxable += amount;
     groups.set(key, g);
   };

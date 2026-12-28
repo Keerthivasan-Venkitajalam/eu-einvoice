@@ -17,6 +17,67 @@ export function isBelgianVat(vat: string): boolean {
   return /^BE[01]\d{9}$/.test(vat) && isBelgianEnterpriseNumber(vat.slice(2));
 }
 
+const digitsOf = (s: string) => [...s].map(Number);
+
+/** GS1 GLN: 13 digits, the last one a check digit (weights 3 and 1 from the right). */
+export function isGln(id: string): boolean {
+  if (!/^\d{13}$/.test(id)) return false;
+  const sum = digitsOf(id.slice(0, 12)).reduce((s, d, i) => s + d * (i % 2 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === Number(id[12]);
+}
+
+/** Norwegian organisation number: 9 digits, modulo 11. */
+export function isNorwegianOrgNumber(id: string): boolean {
+  if (!/^\d{9}$/.test(id) || Number(id) === 0) return false;
+  const weights = [3, 2, 7, 6, 5, 4, 3, 2];
+  const sum = weights.reduce((s, w, i) => s + w * Number(id[i]), 0);
+  return (11 - (sum % 11)) % 11 === Number(id[8]);
+}
+
+/** Swedish organisation number: 10 digits, Luhn. */
+export function isSwedishOrgNumber(id: string): boolean {
+  if (!/^\d{10}$/.test(id)) return false;
+  const sum = digitsOf(id).reduce((s, d, i) => s + (i % 2 ? d : d * 2 - (d > 4 ? 9 : 0)), 0);
+  return sum % 10 === 0;
+}
+
+/** Australian Business Number: 11 digits, modulo 89. */
+export function isAbn(id: string): boolean {
+  if (!/^\d{11}$/.test(id)) return false;
+  const weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+  return digitsOf(id).reduce((s, d, i) => s + (i === 0 ? d - 1 : d) * weights[i], 0) % 89 === 0;
+}
+
+/** Luxembourg VAT number: LU, six digits, and those digits modulo 89. */
+export const isLuxembourgVat = (vat: string) => /^LU\d{8}$/.test(vat) && Number(vat.slice(2, 8)) % 89 === Number(vat.slice(8));
+
+/** Luxembourg matricule of a legal person: 11 digits, legal form 20 to 99, modulo 11. */
+export function isLuxembourgMatricule(id: string): boolean {
+  const form = Number(id.slice(4, 6));
+  if (!/^\d{11}$/.test(id) || form < 20) return false;
+  const rest = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2].reduce((s, w, i) => s + w * Number(id[i]), 0) % 11;
+  const check = Number(id[10]);
+  if (check === (rest === 0 ? 0 : 11 - rest)) return true;
+  return form === 24 && check === (rest < 2 ? 1 - rest : 12 - rest);
+}
+
+/** Italian partita IVA: 11 digits, Luhn. */
+export function isItalianVatNumber(id: string): boolean {
+  if (!/^\d{11}$/.test(id)) return false;
+  return digitsOf(id).reduce((s, d, i) => s + (i % 2 ? d * 2 - (d > 4 ? 9 : 0) : d), 0) % 10 === 0;
+}
+
+/** Italian codice fiscale: 11 digits for companies, 16 characters for people. */
+export const isItalianTaxCode = (id: string) => /^\d{11}$/.test(id) || /^[A-Z]{6}\d{2}[A-Z]\d{2}.{3}\d[A-Z]$/i.test(id);
+
+/** Croatian OIB: 11 digits, ISO 7064 MOD 11,10. */
+export function isOib(id: string): boolean {
+  if (!/^\d{11}$/.test(id)) return false;
+  let rest = 10;
+  for (const d of digitsOf(id.slice(0, 10))) rest = (((rest + d) % 10 || 10) * 2) % 11;
+  return (11 - rest) % 10 === Number(id[10]);
+}
+
 /** ISO 13616 IBAN check (mod 97 = 1). */
 export function isIban(iban: string): boolean {
   const s = iban.replace(/\s+/g, '').toUpperCase();

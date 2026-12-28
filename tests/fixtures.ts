@@ -133,8 +133,8 @@ export const exempt: InvoiceInput = {
   dueDate: '2026-11-13',
   currency: 'EUR',
   buyerReference: 'EDU-9',
-  seller,
-  buyer: buyerBE,
+  seller: { ...seller, partyId: '5412345000013', partyIdScheme: '0088' },
+  buyer: { ...buyerBE, partyId: 'KL-1007' },
   payment,
   lines: [
     { name: 'Training course', quantity: 1, unitPrice: 800, vat: { category: 'E', exemptionReason: 'Exempt education services, art. 44 Belgian VAT Code' } },
@@ -284,3 +284,113 @@ export const polandCorrection: InvoiceInput = {
   precedingInvoice: { number: 'FV/2026/10/0042', issueDate: '2026-10-14' },
   lines: [{ name: 'Katalog drukowany', quantity: 20, unitPrice: 4.35, vat: { category: 'S', rate: 8 } }],
 };
+
+// ---------- Croatia (eRačun) ----------
+
+// Fictitious parties with valid OIB check digits.
+export const sellerHR: Party = {
+  name: 'Studio Kvarner d.o.o.',
+  vatId: 'HR48201937567',
+  companyId: '48201937567',
+  legalForm: 'Trgovački sud u Rijeci, temeljni kapital 2.650,00 EUR',
+  endpoint: { scheme: '9934', id: '48201937567' },
+  address: { street: 'Korzo 12', city: 'Rijeka', postalCode: '51000', country: 'HR' },
+  operator: { name: 'Iva Marić', id: '73055182642' },
+};
+export const buyerHR: Party = {
+  name: 'Konoba Učka d.o.o.',
+  vatId: 'HR50933177428',
+  companyId: '50933177428',
+  endpoint: { scheme: '9934', id: '50933177428' },
+  address: { street: 'Obala 3', city: 'Opatija', postalCode: '51410', country: 'HR' },
+};
+const kpd = (code: string) => [{ scheme: 'CG', code }];
+const paymentHR = { meansCode: '30', iban: 'HR1210010051863000160', reference: 'HR00 2027-14' };
+
+/** eRačun at 25, 13 and 5 %, dated under the 2027 rules. */
+export const croatia: InvoiceInput = {
+  profile: 'hr',
+  number: '14-P1-1',
+  issueDate: '2027-01-08',
+  issueTime: '09:41:00',
+  dueDate: '2027-02-07',
+  currency: 'EUR',
+  orderReference: 'NAR-88',
+  seller: sellerHR,
+  buyer: buyerHR,
+  delivery: { date: '2027-01-05' },
+  payment: paymentHR,
+  allowances: [{ amount: 20, reason: 'Popust', vat: { category: 'S', rate: 25 } }],
+  lines: [
+    { name: 'Izrada jelovnika i plakata', quantity: 12, unitCode: 'HUR', unitPrice: 45, vat: { category: 'S', rate: 25 }, classifications: kpd('74.12.11') },
+    { name: 'Kava u zrnu', quantity: 6, unitCode: 'KGM', unitPrice: 14.9, vat: { category: 'S', rate: 13 }, classifications: kpd('10.83.11') },
+    { name: 'Kuharica', quantity: 3, unitPrice: 19.5, vat: { category: 'S', rate: 5 }, classifications: kpd('58.11.13') },
+  ],
+};
+
+/** A sole trader outside the VAT system: must issue eRačun from 1 January 2027. */
+export const croatiaNoVat: InvoiceInput = {
+  ...croatia,
+  number: '1-1-1',
+  orderReference: undefined,
+  allowances: undefined,
+  seller: {
+    name: 'Obrt Lavanda, vl. Ana Babić',
+    taxId: '20644179382',
+    address: { street: 'Ulica lipa 4', city: 'Pula', postalCode: '52100', country: 'HR' },
+    operator: { name: 'Ana Babić', id: '20644179382' },
+  },
+  lines: [
+    {
+      name: 'Prijevod jelovnika na engleski',
+      quantity: 1,
+      unitPrice: 120,
+      vat: { category: 'E', exemptionReason: 'Oslobođeno PDV-a, čl. 90. st. 1. Zakona o PDV-u' },
+      classifications: kpd('74.30.01'),
+    },
+  ],
+};
+
+/** Deposit, consumption tax and tourist tax passed on outside VAT, plus an exempt line. */
+export const croatiaPassThrough: InvoiceInput = {
+  ...croatia,
+  number: '15-P1-1',
+  issueDate: '2026-12-30',
+  dueDate: '2027-01-29',
+  delivery: { date: '2026-12-29' },
+  cashAccounting: true,
+  allowances: undefined,
+  charges: [
+    { amount: 9.36, reason: 'Porez na potrošnju', vat: { category: 'E', label: 'HR:PP' } },
+    { amount: 5.3, reason: 'Turistička pristojba', vat: { category: 'E', label: 'HR:N', exemptionReason: 'Turistička pristojba' } },
+  ],
+  lines: [
+    { name: 'Mineralna voda 1 l', quantity: 48, unitPrice: 0.65, vat: { category: 'S', rate: 25 }, classifications: kpd('11.07.11') },
+    { name: 'Povratna naknada', quantity: 48, unitPrice: 0.07, vat: { category: 'E', label: 'HR:POVNAK' }, classifications: kpd('11.07.11') },
+    {
+      name: 'Tečaj za konobare',
+      quantity: 1,
+      unitPrice: 300,
+      vat: { category: 'E', exemptionReason: 'Oslobođeno PDV-a, čl. 39. st. 1. t. i) Zakona o PDV-u' },
+      classifications: kpd('85.59.03'),
+    },
+  ],
+};
+
+export const croatiaReverseCharge: InvoiceInput = {
+  ...croatia,
+  number: '16-P1-1',
+  allowances: undefined,
+  lines: [{ name: 'Zidarski radovi', quantity: 40, unitCode: 'HUR', unitPrice: 28, vat: { category: 'AE' }, classifications: kpd('43.91.00') }],
+};
+
+export const croatiaCreditNote: InvoiceInput = {
+  ...croatia,
+  type: 'credit-note',
+  number: '17-P1-1',
+  allowances: undefined,
+  precedingInvoice: { number: '14-P1-1', issueDate: '2027-01-08' },
+  lines: [{ name: 'Kava u zrnu (povrat)', quantity: 1, unitCode: 'KGM', unitPrice: 14.9, vat: { category: 'S', rate: 13 } }],
+};
+
+export const CROATIA = { croatia, croatiaNoVat, croatiaPassThrough, croatiaReverseCharge, croatiaCreditNote };
