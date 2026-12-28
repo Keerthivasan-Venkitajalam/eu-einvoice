@@ -8,13 +8,29 @@ import { unzipSync } from 'fflate';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+/** `fetch`, tried again when a server is busy: the files come from eight of them. */
+async function get(url, { tries = 4, patience = 300_000 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    const last = attempt === tries;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(patience) });
+      if (res.ok || last || (res.status < 500 && res.status !== 429)) return res;
+      console.log(`${url}: HTTP ${res.status}, trying again`);
+    } catch (e) {
+      if (last) throw e;
+      console.log(`${url}: ${e.cause?.code ?? e.name}, trying again`);
+    }
+    await new Promise((next) => setTimeout(next, 3000 * attempt));
+  }
+}
+
 const VERSION = '1.3.17';
 const dir = join(import.meta.dirname, '..', 'vendor', `en16931-ubl-${VERSION}`);
 const zip = `${dir}.zip`;
 mkdirSync(dir, { recursive: true });
 if (!existsSync(zip)) {
   const url = `https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/download/validation-${VERSION}/en16931-ubl-${VERSION}.zip`;
-  const res = await fetch(url);
+  const res = await get(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   writeFileSync(zip, new Uint8Array(await res.arrayBuffer()));
 }
@@ -53,7 +69,7 @@ for (const rel of XSDS) {
   const dest = join(xsdDir, rel);
   if (existsSync(dest)) continue;
   mkdirSync(dirname(dest), { recursive: true });
-  const res = await fetch(XSD_BASE + rel);
+  const res = await get(XSD_BASE + rel);
   if (!res.ok) throw new Error(`${rel}: HTTP ${res.status}`);
   writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
 }
@@ -75,8 +91,8 @@ if (!existsSync(pipeline)) {
   const base = `https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt/${SCHXSLT}/schxslt-${SCHXSLT}.jar`;
   if (!existsSync(schxsltJar)) {
     mkdirSync(dirname(schxsltJar), { recursive: true });
-    const jar = new Uint8Array(await (await fetch(base)).arrayBuffer());
-    const expected = (await (await fetch(`${base}.sha1`)).text()).trim().split(/\s/)[0];
+    const jar = new Uint8Array(await (await get(base)).arrayBuffer());
+    const expected = (await (await get(`${base}.sha1`)).text()).trim().split(/\s/)[0];
     const actual = createHash('sha1').update(jar).digest('hex');
     if (actual !== expected) throw new Error(`SchXslt checksum mismatch: ${actual} != ${expected}`);
     writeFileSync(schxsltJar, jar);
@@ -107,7 +123,7 @@ for (const [release, digest] of Object.entries(PEPPOL)) {
   const dir = join(import.meta.dirname, '..', 'vendor', `peppol-${release}`);
   const sef = join(import.meta.dirname, '..', 'vendor', `peppol-ubl-${release}.sef.json`);
   if (!existsSync(sef)) {
-    const res = await fetch(`${PEPPOL_REPO}/${release}/rules/sch/PEPPOL-EN16931-UBL.sch`);
+    const res = await get(`${PEPPOL_REPO}/${release}/rules/sch/PEPPOL-EN16931-UBL.sch`);
     if (!res.ok) throw new Error(`Peppol Schematron ${release}: HTTP ${res.status}`);
     const source = new Uint8Array(await res.arrayBuffer());
     if (sha256(source) !== digest) throw new Error(`Peppol Schematron ${release}: checksum mismatch ${sha256(source)}`);
@@ -133,7 +149,7 @@ for (const name of [
 ]) {
   const dest = join(peppolExamples, `${name}.xml`);
   if (existsSync(dest)) continue;
-  const res = await fetch(`${PEPPOL_REPO}/3.1.0/rules/examples/${name}.xml`);
+  const res = await get(`${PEPPOL_REPO}/3.1.0/rules/examples/${name}.xml`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
 }
@@ -145,7 +161,7 @@ const ciiDir = join(import.meta.dirname, '..', 'vendor', `en16931-cii-${VERSION}
 const ciiZip = `${ciiDir}.zip`;
 if (!existsSync(ciiZip)) {
   const url = `https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/download/validation-${VERSION}/en16931-cii-${VERSION}.zip`;
-  const res = await fetch(url);
+  const res = await get(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   writeFileSync(ciiZip, new Uint8Array(await res.arrayBuffer()));
 }
@@ -175,7 +191,7 @@ for (const n of [
 ]) {
   const dest = join(ciiXsdDir, `${n}.xsd`);
   if (existsSync(dest)) continue;
-  const res = await fetch(`${CII_XSD_BASE}${n}.xsd`);
+  const res = await get(`${CII_XSD_BASE}${n}.xsd`);
   if (!res.ok) throw new Error(`${n}.xsd: HTTP ${res.status}`);
   writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
 }
@@ -187,7 +203,7 @@ const kositDir = join(import.meta.dirname, '..', 'vendor', `xrechnung-schematron
 const kositZip = `${kositDir}.zip`;
 if (!existsSync(kositZip)) {
   const url = `https://github.com/itplr-kosit/xrechnung-schematron/releases/download/v${KOSIT}/xrechnung-3.0.2-schematron-${KOSIT}.zip`;
-  const res = await fetch(url);
+  const res = await get(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   writeFileSync(kositZip, new Uint8Array(await res.arrayBuffer()));
 }
@@ -214,7 +230,7 @@ const MUSTANG_SHA256 = '731ec37f62048202ca28b0d05c4e66ec96363acd547ae0c39fec1d97
 const mustangJar = join(import.meta.dirname, '..', 'vendor', `Mustang-CLI-${MUSTANG}.jar`);
 if (!existsSync(mustangJar) && !process.argv.includes('--no-mustang')) {
   const url = `https://github.com/ZUGFeRD/mustangproject/releases/download/core-${MUSTANG}/Mustang-CLI-${MUSTANG}.jar`;
-  const res = await fetch(url);
+  const res = await get(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const jar = new Uint8Array(await res.arrayBuffer());
   if (sha256(jar) !== MUSTANG_SHA256) throw new Error(`Mustang ${MUSTANG}: checksum mismatch ${sha256(jar)}`);
@@ -250,7 +266,7 @@ if (!existsSync(roSef)) {
       `http://web.archive.org/web/20250412081755id_/https://mfinante.gov.ro/static/10/eFactura/${RO.file}`,
     ]) {
       try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+        const res = await get(url, { tries: 2, patience: 60_000 });
         if (res.ok) {
           writeFileSync(roZip, new Uint8Array(await res.arrayBuffer()));
           break;
@@ -293,7 +309,7 @@ const irSef = join(import.meta.dirname, '..', 'vendor', 'peppol-t111.sef.json');
 async function pinned({ url, sha256: expected }) {
   const dest = join(irDir, url.split('/').pop());
   if (!existsSync(dest)) {
-    const res = await fetch(url);
+    const res = await get(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     writeFileSync(dest, new Uint8Array(await res.arrayBuffer()));
   }
