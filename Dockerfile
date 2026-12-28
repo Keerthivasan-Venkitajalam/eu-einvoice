@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: bundle the server into one file (typecheck and tests run in CI) ----
-FROM node:22-alpine AS build
+# Runs on the machine that builds, whatever the image is for: the bundle is the same everywhere, and npm crashes under
+# the emulator that would otherwise be used for ARM.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts

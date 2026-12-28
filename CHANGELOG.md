@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Building the ARM image could hang: npm crashed under emulation. The bundle is now built on the building machine's own processor, and only the finished files go into each image.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added
