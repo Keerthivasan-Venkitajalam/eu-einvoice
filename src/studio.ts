@@ -13,7 +13,7 @@ export const STUDIO_HTML = String.raw`<!doctype html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23128a4b'/%3E%3Cpath d='M9 6.5h10l4.5 4.5v14.5H9z' fill='%23fff'/%3E%3Cpath d='m12.5 17.6 2.7 2.7 5-5.4' fill='none' stroke='%23128a4b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f5f5f7;--side:rgba(251,251,253,.86);--card:#fff;--fg:#1d1d1f;--muted:#63636a;--faint:#8a8a90;--hair:rgba(0,0,0,.09);
---fill:rgba(118,118,128,.09);--fill2:rgba(118,118,128,.15);--blue:#0066cc;--green:#157a34;--red:#c4001a;--orange:#a34e00;
+--fill:rgba(118,118,128,.09);--fill2:rgba(118,118,128,.15);--blue:#0066cc;--green:#126e2e;--red:#c4001a;--orange:#a34e00;
 --code:#f5f5f7;--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(0,0,0,.05);
 --xt:#0b5cad;--xa:#8a4b00;--xv:#c41a16;--xc:#6c7986;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--side:rgba(22,22,24,.86);--card:#1c1c1e;--fg:#f5f5f7;--muted:#a1a1a8;--faint:#8e8e93;--hair:rgba(255,255,255,.12);
