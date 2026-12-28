@@ -6,9 +6,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- The green words in Invoice Studio, such as “Ready”, are dark enough to read in the light theme
-
 ## [1.5.0] - 2026-12-28
 
 ### Added
@@ -27,6 +24,7 @@ All notable changes to this project are documented here. The format follows
 - The Studio as a single file grew from 684 kB to about 1 MB, mostly the Croatian product codes.
 
 ### Fixed
+- The green words in Invoice Studio, such as “Ready”, are dark enough to read in the light theme
 - Invoices that break Peppol's national or identifier rules were reported as valid.
 - Withdrawn codes such as the currency DEM were accepted.
 - Received exempt invoices lost their exemption reason and could then fail BR-E-10.
@@ -95,8 +93,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - First release: Peppol BIS Billing 3.0 UBL generation and validation, exact decimal totals, Belgian identifier checks, Peppol participant lookup, HTTP API with idempotent sending, SQLite store and Docker image.
 
-[Unreleased]: ../../compare/v1.4.0...HEAD
-[1.5.0]: ../../compare/v1.4.0...HEAD
+[Unreleased]: ../../compare/v1.5.0...HEAD
+[1.5.0]: ../../compare/v1.4.0...v1.5.0
 [1.4.0]: ../../releases/tag/v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
