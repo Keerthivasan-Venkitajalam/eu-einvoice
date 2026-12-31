@@ -201,7 +201,7 @@ describe('production API behaviour', () => {
     const paths = [...new Set([...script.matchAll(/'(\/v1\/[\w/-]+)/g)].map((m) => m[1].replace(/\/$/, '')))];
     expect(paths.length).toBeGreaterThan(6);
     for (const p of paths) {
-      const post = /validate|ubl$|cii|facturx|send|parse/.test(p);
+      const post = /validate|ubl$|cii|ksef|facturx|send|parse/.test(p);
       const r = await app.request(p, { method: post ? 'POST' : 'GET', headers: auth, body: post ? '{}' : undefined });
       expect([p, r.status === 404 ? await r.text() : 'ok']).toEqual([p, 'ok']);
     }

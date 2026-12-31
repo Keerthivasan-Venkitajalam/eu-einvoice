@@ -42,6 +42,15 @@ describe('API: clearance channels', () => {
     expect(st.history.at(-1).detail).toBe('anaf accepted');
   });
 
+  it('checks an invoice for Poland before it is written', async () => {
+    const good: any = await (await post(app, '/v1/invoices/validate?format=ksef', poland)).json();
+    expect([good.valid, !!good.totals.payable]).toEqual([true, true]);
+    const wrong = { ...poland, seller: { ...poland.seller, vatId: 'PL5260250275' } };
+    const bad: any = await (await post(app, '/v1/invoices/validate?format=ksef', wrong)).json();
+    expect(bad.valid).toBe(false);
+    expect(bad.errors.map((e: any) => e.path)).toContain('seller.vatId');
+  });
+
   it('sends FA(3) to KSeF with ?channel=ksef, after the Polish checks', async () => {
     const res = await post(app, '/v1/invoices/send?channel=ksef', poland);
     expect(res.status).toBe(202);

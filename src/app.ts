@@ -175,7 +175,13 @@ export function createApp({
 
   app.post('/v1/invoices/validate', async (c) => {
     const body = await readJson(c);
-    const result = validateInvoice(body);
+    const ksef = c.req.query('format') === 'ksef';
+    const result = validateInvoice(ksef && body && typeof body === 'object' ? { ...body, profile: 'en16931' } : body);
+    // Poland's own rules, on top of those every invoice has to follow.
+    if (ksef && result.valid) {
+      result.errors.push(...checkPoland(body as InvoiceInput));
+      result.valid = !result.errors.length;
+    }
     if (result.valid) return c.json({ ...result, totals: totalsJson(computeTotals(body as InvoiceInput)) });
     // While an invoice is being written its totals are still useful, when they can be computed at all.
     let draftTotals: ReturnType<typeof totalsJson> | undefined;

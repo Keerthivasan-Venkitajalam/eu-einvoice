@@ -1,0 +1,1198 @@
+{
+ "DE": {
+  "refused": [
+   {
+    "rule": "BR-DE-15",
+    "path": "buyerReference",
+    "message": "XRechnung requires the buyer reference (BT-10), e.g. the Leitweg-ID for public buyers."
+   },
+   {
+    "rule": "PEPPOL-EN16931-R020",
+    "path": "seller.endpoint",
+    "message": "Seller electronic address (endpoint scheme and id) is required."
+   },
+   {
+    "rule": "PEPPOL-EN16931-R010",
+    "path": "buyer.endpoint",
+    "message": "Buyer electronic address (endpoint scheme and id) is required."
+   },
+   {
+    "rule": "BR-DE-2",
+    "path": "seller.contact",
+    "message": "XRechnung requires the seller contact (name, telephone and email)."
+   },
+   {
+    "rule": "BR-DE-5",
+    "path": "seller.contact.name",
+    "message": "XRechnung requires the seller contact point (BT-41)."
+   },
+   {
+    "rule": "BR-DE-6",
+    "path": "seller.contact.phone",
+    "message": "XRechnung requires the seller contact telephone number (BT-42)."
+   },
+   {
+    "rule": "BR-DE-7",
+    "path": "seller.contact.email",
+    "message": "XRechnung requires the seller contact email address (BT-43)."
+   }
+  ],
+  "bare": {
+   "profile": "xrechnung",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Studio Hafen GmbH",
+    "vatId": "DE811569869",
+    "address": {
+     "street": "Hafenstraße 12",
+     "city": "Bremen",
+     "postalCode": "28195",
+     "country": "DE"
+    }
+   },
+   "buyer": {
+    "name": "Café Nordlicht",
+    "vatId": "DE123456789",
+    "address": {
+     "street": "Domstraße 5",
+     "city": "Köln",
+     "postalCode": "50667",
+     "country": "DE"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "DE02120300000000202051"
+   },
+   "lines": [
+    {
+     "name": "Gestaltung der Speisekarte",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 19
+     }
+    },
+    {
+     "name": "Kaffeebohnen",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 7
+     }
+    },
+    {
+     "name": "Kochbuch",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 7
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "xrechnung",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Studio Hafen GmbH",
+    "vatId": "DE811569869",
+    "address": {
+     "street": "Hafenstraße 12",
+     "city": "Bremen",
+     "postalCode": "28195",
+     "country": "DE"
+    },
+    "contact": {
+     "name": "Jana Petersen",
+     "phone": "+49 421 555010",
+     "email": "post@hafen.example"
+    },
+    "endpoint": {
+     "scheme": "9930",
+     "id": "DE811569869"
+    }
+   },
+   "buyer": {
+    "name": "Café Nordlicht",
+    "vatId": "DE123456789",
+    "address": {
+     "street": "Domstraße 5",
+     "city": "Köln",
+     "postalCode": "50667",
+     "country": "DE"
+    },
+    "endpoint": {
+     "scheme": "9930",
+     "id": "DE123456789"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "DE02120300000000202051"
+   },
+   "lines": [
+    {
+     "name": "Gestaltung der Speisekarte",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 19
+     }
+    },
+    {
+     "name": "Kaffeebohnen",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 7
+     }
+    },
+    {
+     "name": "Kochbuch",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 7
+     }
+    }
+   ],
+   "buyerReference": "PO-7"
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "112.95",
+   "taxInclusive": "800.85",
+   "prepaid": "0.00",
+   "payable": "800.85",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 19,
+     "taxable": "540.00",
+     "tax": "102.60"
+    },
+    {
+     "category": "S",
+     "rate": 7,
+     "taxable": "147.90",
+     "tax": "10.35"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  }
+ },
+ "FR": {
+  "refused": [],
+  "bare": {
+   "profile": "en16931",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier du Quai SARL",
+    "vatId": "FR83404833048",
+    "address": {
+     "street": "8 quai Saint-Antoine",
+     "city": "Lyon",
+     "postalCode": "69002",
+     "country": "FR"
+    }
+   },
+   "buyer": {
+    "name": "Café Bellecour SAS",
+    "vatId": "FR40303265045",
+    "address": {
+     "street": "29 place Bellecour",
+     "city": "Lyon",
+     "postalCode": "69002",
+     "country": "FR"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "FR1420041010050500013M02606"
+   },
+   "lines": [
+    {
+     "name": "Création de la carte",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 20
+     }
+    },
+    {
+     "name": "Café en grains",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 5.5
+     }
+    },
+    {
+     "name": "Livre de cuisine",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5.5
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "en16931",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier du Quai SARL",
+    "vatId": "FR83404833048",
+    "address": {
+     "street": "8 quai Saint-Antoine",
+     "city": "Lyon",
+     "postalCode": "69002",
+     "country": "FR"
+    }
+   },
+   "buyer": {
+    "name": "Café Bellecour SAS",
+    "vatId": "FR40303265045",
+    "address": {
+     "street": "29 place Bellecour",
+     "city": "Lyon",
+     "postalCode": "69002",
+     "country": "FR"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "FR1420041010050500013M02606"
+   },
+   "lines": [
+    {
+     "name": "Création de la carte",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 20
+     }
+    },
+    {
+     "name": "Café en grains",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 5.5
+     }
+    },
+    {
+     "name": "Livre de cuisine",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5.5
+     }
+    }
+   ]
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "116.13",
+   "taxInclusive": "804.03",
+   "prepaid": "0.00",
+   "payable": "804.03",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 20,
+     "taxable": "540.00",
+     "tax": "108.00"
+    },
+    {
+     "category": "S",
+     "rate": 5.5,
+     "taxable": "147.90",
+     "tax": "8.13"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  }
+ },
+ "HR": {
+  "refused": [
+   {
+    "rule": "HR-BR-2",
+    "path": "issueTime",
+    "message": "A Croatian invoice needs the time of issue as HH:MM:SS, for example 14:05:00."
+   },
+   {
+    "rule": "HR-BR-37",
+    "path": "seller.operator.name",
+    "message": "Croatia needs the name of the person issuing the invoice (operator)."
+   },
+   {
+    "rule": "HR-BR-9",
+    "path": "seller.operator.id",
+    "message": "Croatia needs the valid OIB of the person issuing the invoice (operator)."
+   },
+   {
+    "rule": "HR-BR-25",
+    "path": "lines[0].classifications",
+    "message": "Each line needs a KPD 2025 product code: { scheme: \"CG\", code: \"62.20.20\" }."
+   },
+   {
+    "rule": "HR-BR-25",
+    "path": "lines[1].classifications",
+    "message": "Each line needs a KPD 2025 product code: { scheme: \"CG\", code: \"62.20.20\" }."
+   },
+   {
+    "rule": "HR-BR-25",
+    "path": "lines[2].classifications",
+    "message": "Each line needs a KPD 2025 product code: { scheme: \"CG\", code: \"62.20.20\" }."
+   }
+  ],
+  "bare": {
+   "profile": "hr",
+   "number": "1-P1-1",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Studio Kvarner d.o.o.",
+    "vatId": "HR48201937567",
+    "address": {
+     "street": "Korzo 12",
+     "city": "Rijeka",
+     "postalCode": "51000",
+     "country": "HR"
+    }
+   },
+   "buyer": {
+    "name": "Konoba Učka d.o.o.",
+    "vatId": "HR50933177428",
+    "address": {
+     "street": "Obala 3",
+     "city": "Opatija",
+     "postalCode": "51410",
+     "country": "HR"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "HR1210010051863000160"
+   },
+   "lines": [
+    {
+     "name": "Izrada jelovnika",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 25
+     }
+    },
+    {
+     "name": "Kava u zrnu",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 13
+     }
+    },
+    {
+     "name": "Kuharica",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "hr",
+   "number": "1-P1-1",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Studio Kvarner d.o.o.",
+    "vatId": "HR48201937567",
+    "address": {
+     "street": "Korzo 12",
+     "city": "Rijeka",
+     "postalCode": "51000",
+     "country": "HR"
+    },
+    "operator": {
+     "name": "Iva Marić",
+     "id": "73055182642"
+    }
+   },
+   "buyer": {
+    "name": "Konoba Učka d.o.o.",
+    "vatId": "HR50933177428",
+    "address": {
+     "street": "Obala 3",
+     "city": "Opatija",
+     "postalCode": "51410",
+     "country": "HR"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "HR1210010051863000160"
+   },
+   "lines": [
+    {
+     "name": "Izrada jelovnika",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 25
+     },
+     "classifications": [
+      {
+       "scheme": "CG",
+       "code": "74.12.11"
+      }
+     ]
+    },
+    {
+     "name": "Kava u zrnu",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 13
+     },
+     "classifications": [
+      {
+       "scheme": "CG",
+       "code": "10.83.11"
+      }
+     ]
+    },
+    {
+     "name": "Kuharica",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5
+     },
+     "classifications": [
+      {
+       "scheme": "CG",
+       "code": "58.11.13"
+      }
+     ]
+    }
+   ],
+   "issueTime": "00:00:00"
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "149.55",
+   "taxInclusive": "837.45",
+   "prepaid": "0.00",
+   "payable": "837.45",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 25,
+     "taxable": "540.00",
+     "tax": "135.00"
+    },
+    {
+     "category": "S",
+     "rate": 13,
+     "taxable": "89.40",
+     "tax": "11.62"
+    },
+    {
+     "category": "S",
+     "rate": 5,
+     "taxable": "58.50",
+     "tax": "2.93"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  }
+ },
+ "RO": {
+  "refused": [
+   {
+    "rule": "BR-RO-030",
+    "path": "taxCurrency",
+    "message": "Invoices in a currency other than RON must give the VAT in RON: taxCurrency { code: \"RON\", rate }."
+   },
+   {
+    "rule": "BR-RO-101",
+    "path": "buyer.address.city",
+    "message": "For Bucharest (RO-B) the buyer city must be the sector: SECTOR1 … SECTOR6."
+   }
+  ],
+  "bare": {
+   "profile": "ro",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier Transilvania SRL",
+    "vatId": "RO18547290",
+    "companyId": "J12/1234/2010",
+    "address": {
+     "street": "Strada Memorandumului 28",
+     "city": "Cluj-Napoca",
+     "postalCode": "400114",
+     "subdivision": "RO-CJ",
+     "country": "RO"
+    }
+   },
+   "buyer": {
+    "name": "Cafeneaua Magheru SRL",
+    "vatId": "RO14399840",
+    "address": {
+     "street": "Bulevardul Magheru 12",
+     "city": "București",
+     "postalCode": "010322",
+     "subdivision": "RO-B",
+     "country": "RO"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "RO49AAAA1B31007593840000"
+   },
+   "lines": [
+    {
+     "name": "Design meniu",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 21
+     }
+    },
+    {
+     "name": "Cafea boabe",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 11
+     }
+    },
+    {
+     "name": "Carte de bucate",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 11
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "ro",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier Transilvania SRL",
+    "vatId": "RO18547290",
+    "companyId": "J12/1234/2010",
+    "address": {
+     "street": "Strada Memorandumului 28",
+     "city": "Cluj-Napoca",
+     "postalCode": "400114",
+     "subdivision": "RO-CJ",
+     "country": "RO"
+    }
+   },
+   "buyer": {
+    "name": "Cafeneaua Magheru SRL",
+    "vatId": "RO14399840",
+    "address": {
+     "street": "Bulevardul Magheru 12",
+     "city": "SECTOR1",
+     "postalCode": "010322",
+     "subdivision": "RO-B",
+     "country": "RO"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "RO49AAAA1B31007593840000"
+   },
+   "lines": [
+    {
+     "name": "Design meniu",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 21
+     }
+    },
+    {
+     "name": "Cafea boabe",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 11
+     }
+    },
+    {
+     "name": "Carte de bucate",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 11
+     }
+    }
+   ],
+   "taxCurrency": {
+    "code": "RON",
+    "rate": 5.0861
+   }
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "129.67",
+   "taxInclusive": "817.57",
+   "prepaid": "0.00",
+   "payable": "817.57",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 21,
+     "taxable": "540.00",
+     "tax": "113.40"
+    },
+    {
+     "category": "S",
+     "rate": 11,
+     "taxable": "147.90",
+     "tax": "16.27"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  }
+ },
+ "PL": {
+  "refused": [
+   {
+    "rule": "KSEF-PLN",
+    "path": "taxCurrency",
+    "message": "Invoices in a foreign currency must also give the VAT in PLN: taxCurrency { code: \"PLN\", rate } (the NBP rate)."
+   }
+  ],
+  "bare": {
+   "profile": "en16931",
+   "number": "FV/2027/01/0001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Pracownia Wisła sp. z o.o.",
+    "vatId": "PL5260250274",
+    "address": {
+     "street": "ul. Marszałkowska 10",
+     "city": "Warszawa",
+     "postalCode": "00-590",
+     "country": "PL"
+    }
+   },
+   "buyer": {
+    "name": "Kawiarnia Bałtyk",
+    "vatId": "PL9521234567",
+    "address": {
+     "street": "ul. Długa 5",
+     "city": "Gdańsk",
+     "postalCode": "80-827",
+     "country": "PL"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "PL61109010140000071219812874"
+   },
+   "lines": [
+    {
+     "name": "Projekt menu",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 23
+     }
+    },
+    {
+     "name": "Kawa ziarnista",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 23
+     }
+    },
+    {
+     "name": "Książka kucharska",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "en16931",
+   "number": "FV/2027/01/0001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Pracownia Wisła sp. z o.o.",
+    "vatId": "PL5260250274",
+    "address": {
+     "street": "ul. Marszałkowska 10",
+     "city": "Warszawa",
+     "postalCode": "00-590",
+     "country": "PL"
+    }
+   },
+   "buyer": {
+    "name": "Kawiarnia Bałtyk",
+    "vatId": "PL9521234567",
+    "address": {
+     "street": "ul. Długa 5",
+     "city": "Gdańsk",
+     "postalCode": "80-827",
+     "country": "PL"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "PL61109010140000071219812874"
+   },
+   "lines": [
+    {
+     "name": "Projekt menu",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 23
+     }
+    },
+    {
+     "name": "Kawa ziarnista",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 23
+     }
+    },
+    {
+     "name": "Książka kucharska",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 5
+     }
+    }
+   ],
+   "taxCurrency": {
+    "code": "PLN",
+    "rate": 4.2715
+   }
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "147.69",
+   "taxInclusive": "835.59",
+   "prepaid": "0.00",
+   "payable": "835.59",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 23,
+     "taxable": "629.40",
+     "tax": "144.76"
+    },
+    {
+     "category": "S",
+     "rate": 5,
+     "taxable": "58.50",
+     "tax": "2.93"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  },
+  "qr": {
+   "url": "https://qr-test.ksef.mf.gov.pl/invoice/5260250274/01-01-2027/o93VqfUIU-UETjugPJN8xU6OxVPu_59UkAiHm5vX24I",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"245\" height=\"265\" viewBox=\"0 0 245 265\" role=\"img\" aria-label=\"KSeF QR: OFFLINE\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path transform=\"scale(5)\" shape-rendering=\"crispEdges\" fill=\"#000\" d=\"M4 4h7v1h-7zM13 4h2v1h-2zM17 4h1v1h-1zM19 4h3v1h-3zM24 4h2v1h-2zM29 4h4v1h-4zM35 4h1v1h-1zM38 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM18 5h2v1h-2zM22 5h1v1h-1zM24 5h3v1h-3zM29 5h1v1h-1zM31 5h1v1h-1zM36 5h1v1h-1zM38 5h1v1h-1zM44 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h6v1h-6zM23 6h4v1h-4zM30 6h1v1h-1zM32 6h1v1h-1zM35 6h2v1h-2zM38 6h1v1h-1zM40 6h3v1h-3zM44 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM19 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM26 7h1v1h-1zM30 7h3v1h-3zM35 7h1v1h-1zM38 7h1v1h-1zM40 7h3v1h-3zM44 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM18 8h1v1h-1zM20 8h4v1h-4zM25 8h4v1h-4zM35 8h2v1h-2zM38 8h1v1h-1zM40 8h3v1h-3zM44 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h4v1h-4zM21 9h1v1h-1zM24 9h3v1h-3zM29 9h1v1h-1zM31 9h2v1h-2zM34 9h1v1h-1zM36 9h1v1h-1zM38 9h1v1h-1zM44 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h1v1h-1zM36 10h1v1h-1zM38 10h7v1h-7zM12 11h8v1h-8zM22 11h5v1h-5zM30 11h3v1h-3zM35 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM16 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM26 12h1v1h-1zM28 12h6v1h-6zM35 12h2v1h-2zM38 12h5v1h-5zM9 13h1v1h-1zM11 13h2v1h-2zM14 13h2v1h-2zM17 13h1v1h-1zM22 13h2v1h-2zM25 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM32 13h2v1h-2zM35 13h2v1h-2zM38 13h1v1h-1zM40 13h1v1h-1zM42 13h1v1h-1zM44 13h1v1h-1zM4 14h2v1h-2zM8 14h4v1h-4zM18 14h3v1h-3zM22 14h1v1h-1zM25 14h1v1h-1zM29 14h1v1h-1zM31 14h2v1h-2zM34 14h1v1h-1zM36 14h1v1h-1zM38 14h1v1h-1zM40 14h1v1h-1zM4 15h4v1h-4zM9 15h1v1h-1zM12 15h2v1h-2zM15 15h1v1h-1zM17 15h1v1h-1zM22 15h4v1h-4zM27 15h2v1h-2zM31 15h2v1h-2zM35 15h2v1h-2zM38 15h1v1h-1zM40 15h2v1h-2zM43 15h1v1h-1zM5 16h2v1h-2zM10 16h4v1h-4zM19 16h4v1h-4zM29 16h1v1h-1zM31 16h1v1h-1zM33 16h1v1h-1zM35 16h2v1h-2zM41 16h4v1h-4zM4 17h3v1h-3zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM15 17h2v1h-2zM18 17h2v1h-2zM24 17h5v1h-5zM30 17h1v1h-1zM32 17h5v1h-5zM38 17h5v1h-5zM44 17h1v1h-1zM7 18h1v1h-1zM9 18h2v1h-2zM13 18h2v1h-2zM16 18h2v1h-2zM19 18h1v1h-1zM22 18h1v1h-1zM25 18h2v1h-2zM30 18h3v1h-3zM34 18h1v1h-1zM37 18h1v1h-1zM39 18h1v1h-1zM42 18h2v1h-2zM4 19h1v1h-1zM8 19h2v1h-2zM16 19h4v1h-4zM22 19h1v1h-1zM24 19h3v1h-3zM30 19h3v1h-3zM38 19h2v1h-2zM41 19h1v1h-1zM43 19h1v1h-1zM4 20h5v1h-5zM10 20h2v1h-2zM14 20h2v1h-2zM18 20h1v1h-1zM25 20h3v1h-3zM30 20h2v1h-2zM33 20h2v1h-2zM37 20h1v1h-1zM39 20h1v1h-1zM41 20h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM11 21h8v1h-8zM20 21h7v1h-7zM32 21h2v1h-2zM35 21h2v1h-2zM38 21h3v1h-3zM43 21h2v1h-2zM5 22h1v1h-1zM7 22h1v1h-1zM9 22h2v1h-2zM13 22h2v1h-2zM17 22h5v1h-5zM24 22h1v1h-1zM26 22h1v1h-1zM31 22h3v1h-3zM36 22h3v1h-3zM40 22h2v1h-2zM43 22h1v1h-1zM5 23h1v1h-1zM8 23h2v1h-2zM11 23h1v1h-1zM14 23h2v1h-2zM17 23h1v1h-1zM20 23h3v1h-3zM24 23h2v1h-2zM30 23h2v1h-2zM35 23h2v1h-2zM40 23h1v1h-1zM43 23h2v1h-2zM4 24h1v1h-1zM8 24h3v1h-3zM12 24h1v1h-1zM17 24h3v1h-3zM25 24h3v1h-3zM29 24h7v1h-7zM40 24h1v1h-1zM42 24h1v1h-1zM4 25h2v1h-2zM12 25h2v1h-2zM16 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM22 25h2v1h-2zM25 25h4v1h-4zM35 25h6v1h-6zM42 25h3v1h-3zM4 26h1v1h-1zM7 26h4v1h-4zM12 26h2v1h-2zM17 26h5v1h-5zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h5v1h-5zM37 26h1v1h-1zM4 27h2v1h-2zM7 27h3v1h-3zM11 27h2v1h-2zM14 27h2v1h-2zM17 27h2v1h-2zM20 27h1v1h-1zM24 27h2v1h-2zM27 27h2v1h-2zM32 27h1v1h-1zM34 27h8v1h-8zM43 27h1v1h-1zM4 28h1v1h-1zM7 28h2v1h-2zM10 28h2v1h-2zM13 28h1v1h-1zM16 28h2v1h-2zM21 28h1v1h-1zM29 28h1v1h-1zM33 28h2v1h-2zM37 28h1v1h-1zM39 28h1v1h-1zM41 28h1v1h-1zM43 28h2v1h-2zM5 29h3v1h-3zM13 29h1v1h-1zM15 29h3v1h-3zM20 29h1v1h-1zM22 29h4v1h-4zM27 29h1v1h-1zM32 29h1v1h-1zM34 29h2v1h-2zM38 29h1v1h-1zM40 29h2v1h-2zM44 29h1v1h-1zM4 30h1v1h-1zM6 30h5v1h-5zM14 30h1v1h-1zM18 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM29 30h3v1h-3zM33 30h2v1h-2zM36 30h3v1h-3zM43 30h1v1h-1zM4 31h3v1h-3zM8 31h2v1h-2zM12 31h1v1h-1zM14 31h2v1h-2zM24 31h2v1h-2zM27 31h2v1h-2zM31 31h2v1h-2zM35 31h3v1h-3zM40 31h2v1h-2zM43 31h2v1h-2zM4 32h2v1h-2zM7 32h1v1h-1zM10 32h2v1h-2zM13 32h1v1h-1zM17 32h8v1h-8zM27 32h3v1h-3zM31 32h3v1h-3zM35 32h2v1h-2zM41 32h2v1h-2zM44 32h1v1h-1zM4 33h1v1h-1zM7 33h3v1h-3zM12 33h1v1h-1zM14 33h1v1h-1zM16 33h1v1h-1zM18 33h1v1h-1zM20 33h4v1h-4zM25 33h3v1h-3zM29 33h4v1h-4zM34 33h1v1h-1zM36 33h1v1h-1zM40 33h1v1h-1zM44 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM8 34h3v1h-3zM12 34h1v1h-1zM14 34h3v1h-3zM19 34h1v1h-1zM21 34h2v1h-2zM25 34h2v1h-2zM28 34h1v1h-1zM31 34h4v1h-4zM37 34h2v1h-2zM40 34h1v1h-1zM43 34h1v1h-1zM4 35h1v1h-1zM6 35h2v1h-2zM11 35h1v1h-1zM13 35h1v1h-1zM16 35h3v1h-3zM22 35h2v1h-2zM25 35h1v1h-1zM28 35h1v1h-1zM30 35h2v1h-2zM35 35h5v1h-5zM41 35h1v1h-1zM4 36h1v1h-1zM6 36h1v1h-1zM9 36h2v1h-2zM17 36h4v1h-4zM24 36h1v1h-1zM26 36h3v1h-3zM30 36h1v1h-1zM32 36h1v1h-1zM36 36h5v1h-5zM42 36h1v1h-1zM44 36h1v1h-1zM12 37h4v1h-4zM17 37h4v1h-4zM22 37h3v1h-3zM27 37h4v1h-4zM32 37h1v1h-1zM36 37h1v1h-1zM40 37h3v1h-3zM44 37h1v1h-1zM4 38h7v1h-7zM13 38h2v1h-2zM18 38h2v1h-2zM22 38h1v1h-1zM25 38h1v1h-1zM31 38h1v1h-1zM35 38h2v1h-2zM38 38h1v1h-1zM40 38h2v1h-2zM4 39h1v1h-1zM10 39h1v1h-1zM12 39h1v1h-1zM16 39h5v1h-5zM23 39h1v1h-1zM25 39h1v1h-1zM30 39h1v1h-1zM32 39h1v1h-1zM36 39h1v1h-1zM40 39h1v1h-1zM44 39h1v1h-1zM4 40h1v1h-1zM6 40h3v1h-3zM10 40h1v1h-1zM12 40h1v1h-1zM14 40h1v1h-1zM16 40h2v1h-2zM22 40h3v1h-3zM30 40h2v1h-2zM33 40h2v1h-2zM36 40h7v1h-7zM44 40h1v1h-1zM4 41h1v1h-1zM6 41h3v1h-3zM10 41h1v1h-1zM12 41h3v1h-3zM16 41h1v1h-1zM18 41h1v1h-1zM20 41h2v1h-2zM23 41h1v1h-1zM26 41h4v1h-4zM33 41h1v1h-1zM35 41h3v1h-3zM39 41h1v1h-1zM41 41h1v1h-1zM43 41h2v1h-2zM4 42h1v1h-1zM6 42h3v1h-3zM10 42h1v1h-1zM12 42h1v1h-1zM14 42h3v1h-3zM18 42h5v1h-5zM24 42h1v1h-1zM26 42h1v1h-1zM28 42h5v1h-5zM35 42h1v1h-1zM37 42h5v1h-5zM4 43h1v1h-1zM10 43h1v1h-1zM13 43h1v1h-1zM16 43h2v1h-2zM22 43h4v1h-4zM28 43h1v1h-1zM31 43h2v1h-2zM35 43h2v1h-2zM38 43h1v1h-1zM40 43h1v1h-1zM43 43h1v1h-1zM4 44h7v1h-7zM12 44h1v1h-1zM14 44h3v1h-3zM20 44h2v1h-2zM26 44h1v1h-1zM28 44h6v1h-6zM35 44h1v1h-1zM37 44h6v1h-6z\"/><text x=\"122.5\" y=\"256\" text-anchor=\"middle\" font-family=\"Inter, Arial, sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#000\">OFFLINE</text></svg>"
+  }
+ },
+ "BE": {
+  "refused": [
+   {
+    "rule": "PEPPOL-EN16931-R003",
+    "path": "buyerReference",
+    "message": "Peppol requires a buyer reference or an order reference."
+   },
+   {
+    "rule": "PEPPOL-EN16931-R020",
+    "path": "seller.endpoint",
+    "message": "Seller electronic address (endpoint scheme and id) is required."
+   },
+   {
+    "rule": "PEPPOL-EN16931-R010",
+    "path": "buyer.endpoint",
+    "message": "Buyer electronic address (endpoint scheme and id) is required."
+   }
+  ],
+  "bare": {
+   "profile": "peppol",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier Lumière BV",
+    "vatId": "BE0123456749",
+    "address": {
+     "street": "Rue de la Loi 16",
+     "city": "Brussel",
+     "postalCode": "1000",
+     "country": "BE"
+    }
+   },
+   "buyer": {
+    "name": "Café De Kroon NV",
+    "vatId": "BE0765432146",
+    "address": {
+     "street": "Grote Markt 1",
+     "city": "Gent",
+     "postalCode": "9000",
+     "country": "BE"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "BE68539007547034"
+   },
+   "lines": [
+    {
+     "name": "Menu design",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 21
+     }
+    },
+    {
+     "name": "Coffee beans",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 6
+     }
+    },
+    {
+     "name": "Cookbook",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 6
+     }
+    }
+   ]
+  },
+  "invoice": {
+   "profile": "peppol",
+   "number": "2027-001",
+   "issueDate": "2027-01-01",
+   "dueDate": "2027-01-31",
+   "currency": "EUR",
+   "seller": {
+    "name": "Atelier Lumière BV",
+    "vatId": "BE0123456749",
+    "address": {
+     "street": "Rue de la Loi 16",
+     "city": "Brussel",
+     "postalCode": "1000",
+     "country": "BE"
+    },
+    "endpoint": {
+     "scheme": "0208",
+     "id": "0123456749"
+    }
+   },
+   "buyer": {
+    "name": "Café De Kroon NV",
+    "vatId": "BE0765432146",
+    "address": {
+     "street": "Grote Markt 1",
+     "city": "Gent",
+     "postalCode": "9000",
+     "country": "BE"
+    },
+    "endpoint": {
+     "scheme": "0208",
+     "id": "0765432146"
+    }
+   },
+   "delivery": {
+    "date": "2027-01-01"
+   },
+   "payment": {
+    "meansCode": "30",
+    "iban": "BE68539007547034"
+   },
+   "lines": [
+    {
+     "name": "Menu design",
+     "quantity": 12,
+     "unitCode": "HUR",
+     "unitPrice": 45,
+     "vat": {
+      "category": "S",
+      "rate": 21
+     }
+    },
+    {
+     "name": "Coffee beans",
+     "quantity": 6,
+     "unitCode": "KGM",
+     "unitPrice": 14.9,
+     "vat": {
+      "category": "S",
+      "rate": 6
+     }
+    },
+    {
+     "name": "Cookbook",
+     "quantity": 3,
+     "unitPrice": 19.5,
+     "vat": {
+      "category": "S",
+      "rate": 6
+     }
+    }
+   ],
+   "buyerReference": "PO-7"
+  },
+  "totals": {
+   "lineExtension": "687.90",
+   "allowanceTotal": "0.00",
+   "chargeTotal": "0.00",
+   "taxExclusive": "687.90",
+   "taxTotal": "122.27",
+   "taxInclusive": "810.17",
+   "prepaid": "0.00",
+   "payable": "810.17",
+   "vatBreakdown": [
+    {
+     "category": "S",
+     "rate": 21,
+     "taxable": "540.00",
+     "tax": "113.40"
+    },
+    {
+     "category": "S",
+     "rate": 6,
+     "taxable": "147.90",
+     "tax": "8.87"
+    }
+   ],
+   "lines": [
+    {
+     "id": "1",
+     "net": "540.00"
+    },
+    {
+     "id": "2",
+     "net": "89.40"
+    },
+    {
+     "id": "3",
+     "net": "58.50"
+    }
+   ]
+  }
+ }
+}

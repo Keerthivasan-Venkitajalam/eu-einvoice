@@ -1,0 +1,92 @@
+// node sound.mjs <out.wav>
+// One tune, a hundred beats a minute, in A minor, the way small bands played in 1935. It is worked out note by note; there are no samples.
+// The tune is the invoice. Every country gets the same notes from its own instrument: a tuba and a clarinet, an accordion, a tamburica, a cimbalom, a piano.
+// At the points they all play it at once. The hammer in the wheels scene plays it too, one note for each wheel.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { BEAT, LENGTH, S, said, say } from './lines.mjs';
+
+const RATE = 48000, N = Math.round((LENGTH + 0.4) * RATE), TAU = Math.PI * 2, HALF = 2 * BEAT;
+const dry = [new Float32Array(N), new Float32Array(N)], wet = new Float32Array(N), hz = (m) => 440 * 2 ** ((m - 69) / 12);
+let seed = 11; const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+/** Adds one sound: `wave(t)` for `long` seconds, between left (-1) and right (1), with a share for the station hall. */
+function put(at, long, loud, wave, pan = 0, room = 0.25) {
+  const a = Math.round(at * RATE), n = Math.min(Math.round(long * RATE), N - a), l = Math.cos(((pan + 1) * Math.PI) / 4) * loud, r = Math.sin(((pan + 1) * Math.PI) / 4) * loud;
+  if (a < 0) return; for (let i = 0; i < n; i++) { const v = wave(i / RATE) * Math.min(1, i / 48, (n - i) / 480); dry[0][a + i] += v * l; dry[1][a + i] += v * r; wet[a + i] += v * loud * room; }
+}
+// ---- the players
+const string = (at, m, loud, long, pan, dull, stay, soft = 0.4) => { const p = Math.round(RATE / hz(m)), q = new Float32Array(p); let y = 0; for (let i = 0; i < p; i++) { y += soft * (noise() - y); q[i] = y; } let i = 0; put(at, long, loud, (t) => { const j = (i + 1) % p, v = q[i]; q[i] = stay * ((1 - dull) * q[i] + dull * q[j]); i = j; return v * 2.4 * Math.min(1, (long - t) * 25); }, pan, 0.18); };
+const bass = (at, m, loud = 0.34) => { const f = hz(m); put(at, 0.52, loud, (t) => Math.exp(-t * 4.2) * (Math.sin(TAU * f * t) + 0.55 * Math.sin(TAU * 2 * f * t) * Math.exp(-t * 5) + 0.25 * Math.sin(TAU * 3 * f * t) * Math.exp(-t * 9)) + 0.12 * noise() * Math.exp(-t * 150), -0.05, 0.1); };
+const pompe = (at, notes, loud = 0.1, long = 0.15) => notes.forEach((m, i) => string(at + i * 0.006, m, loud, long, 0.35, 0.5, 0.985, 0.6));
+const vibes = (at, m, loud = 0.09, pan = 0.1, long = 2) => { const f = hz(m); put(at, long, loud, (t) => (1 + 0.25 * Math.sin(TAU * 5 * t)) * Math.exp(-t * 2) * (Math.sin(TAU * f * t) + 0.3 * Math.exp(-t * 14) * Math.sin(TAU * f * 3.98 * t)), pan, 0.5); };
+const reed = (at, m, long, loud = 0.06, pan = -0.15, odd = [1, 0, 0.45, 0, 0.2, 0, 0.09], shake = 0.0045) => { const f = hz(m); let ph = 0; put(at, long + 0.05, loud, (t) => { ph += (TAU * f * (1 - 0.025 * Math.exp(-t * 45) + shake * Math.sin(TAU * 5.4 * t) * Math.min(1, t * 3))) / RATE; const e = Math.min(1, t * 32) * Math.min(1, (long + 0.05 - t) * 22) * (0.75 + 0.25 * Math.exp(-t * 5)); let v = 0; for (let k = 0; k < odd.length; k++) if (odd[k]) v += odd[k] * Math.sin((k + 1) * ph); return e * (v + 0.025 * noise()); }, pan, 0.35); };
+const horn = (at, m, long, loud = 0.08, pan = 0.1) => reed(at, m, long, loud, pan, [0.55, 0.9, 0.75, 0.5, 0.35, 0.28, 0.2, 0.12], 0.005);
+const tuba = (at, m, loud = 0.2) => reed(at, m, 0.34, loud, 0.2, [1, 0.7, 0.42, 0.2, 0.1], 0);
+const squeeze = (at, m, long, loud = 0.036, pan = 0.1) => { for (const d of [-0.12, 0, 0.13]) reed(at, m + d, long, loud, pan + d, [1, 0.6, 0.55, 0.35, 0.3, 0.16, 0.14, 0.08], 0); };
+const tremolo = (at, m, long, loud = 0.12, pan = -0.1) => { const n = Math.max(1, Math.round(long / 0.075)); for (let i = 0; i < n; i++) { string(at + (i * long) / n, m, loud * (i ? 0.62 + 0.38 * Math.sin((Math.PI * i) / n) : 1), 0.17, pan, 0.42, 0.996, 0.75); string(at + (i * long) / n + 0.004, m + 0.06, loud * 0.5, 0.15, pan + 0.3, 0.42, 0.996, 0.75); } };
+const cimbalom = (at, m, loud = 0.11, pan = 0) => { const f = hz(m); for (const d of [-1.3, 0.9]) put(at, 1.5, loud * 0.6, (t) => { let v = 0; for (let k = 1; k < 8; k++) v += (Math.sin(TAU * (f + d) * k * Math.sqrt(1 + 0.0002 * k * k) * t) * Math.exp(-t * (2 + k * 0.9))) / k ** 0.8; return v * 0.7 + noise() * 0.3 * Math.exp(-t * 300); }, pan, 0.45); };
+const piano = (at, m, loud = 0.1, long = 1.4, pan = 0) => { const f = hz(m); put(at, long, loud, (t) => { let v = 0; for (let k = 1; k < 9; k++) v += (Math.sin(TAU * f * k * Math.sqrt(1 + 0.0004 * k * k) * t) * Math.exp(-t * (1.6 + k * 1))) / k ** 1.15; return v * (1 - Math.exp(-t * 500)) * Math.min(1, (long - t) * 10); }, pan, 0.4); };
+const brush = (at, loud = 0.05, long = 0.12, pan = -0.3) => { let x = 0; put(at, long, loud, (t) => { x += 0.5 * (noise() - x); return (noise() - x) * Math.exp((-t * 3) / long) * Math.min(1, t * 90); }, pan, 0.2); };
+// ---- the harmony, one chord for every half bar, and the tune: [beat, note, length in beats]. The eighths swing.
+const Q = 2 / 3, CH = [[45, [60, 64, 69]], [45, [60, 64, 66]], [50, [62, 65, 69]], [50, [62, 65, 71]], [45, [60, 64, 69]], [40, [62, 64, 68]], [45, [60, 64, 66]], [40, [59, 62, 68]]];
+const TUNE = [[[0, 69, Q], [Q, 72, 0.33], [1, 76, 1]], [[0, 77, Q], [Q, 76, 0.33], [1, 72, 1]], [[0, 74, Q], [Q, 77, 0.33], [1, 81, 1]], [[0, 80, Q], [Q, 77, 0.33], [1, 74, 1]], [[0, 76, Q], [Q, 72, 0.33], [1, 69, 1]], [[0, 71, Q], [Q, 74, 0.33], [1, 80, 1]], [[0, 81, 1.7]], [[0, 80, Q], [Q, 77, 0.33], [1, 76, 1]]];
+const halves = (id, from = 0, to = 99) => Array.from({ length: Math.round(S[id].long / HALF) }, (_, i) => i).filter((i) => i >= from && i < to).map((i) => { const last = i === Math.round(S[id].long / HALF) - 1; return { t: S[id].start + i * HALF, i, c: last ? 7 : i % 8 }; });
+const tune = (id, play, from, to) => { for (const { t, i, c } of halves(id, from, to)) for (const [b, m, l] of TUNE[c]) play(t + b * BEAT, m, l * BEAT * 0.94, i, b); };
+const band = (id, { low = 1, chop = 1, sweep = 1, from = 0, to = 99 } = {}) => { for (const { t, c } of halves(id, from, to)) { const [b, n] = CH[c]; if (low) { bass(t, b - 12 < 28 ? b : b - 12, 0.19 * low); bass(t + BEAT, b - 12 + 7 < 28 ? b + 7 : b - 5, 0.15 * low); } if (chop) { pompe(t, n, 0.055 * chop, 0.2); pompe(t + BEAT, n, 0.115 * chop, 0.12); } if (sweep) { brush(t, 0.03 * sweep, 0.3); brush(t + BEAT, 0.075 * sweep, 0.13); brush(t + (1 + Q) * BEAT, 0.035 * sweep, 0.07); } } };
+// Under the clock there is only the tune, slowly, from far away.
+for (const [i, m] of [69, 72, 76, 77, 76, 72].entries()) vibes(0.6 + i * HALF * 0.98, m, 0.085, -0.3 + i * 0.12, 3); put(0, 7.2, 0.035, (t) => Math.min(1, t / 2, (7.2 - t) * 2) * (Math.sin(TAU * 55 * t) + 0.5 * Math.sin(TAU * 82.4 * t)), 0, 0.3);
+band('board', { chop: 0.75 }); tune('board', (t, m, l) => reed(t, m, l, 0.045, -0.2), 1);
+{ const stop = Math.floor((say('border', 1) + 0.1) / HALF); band('border', { to: stop }); tune('border', (t, m, l) => horn(t, m - 12, l, 0.042, 0.1), 0, stop); for (const m of [33, 45]) bass(S.border.start + stop * HALF, m, 0.36); pompe(S.border.start + stop * HALF, [60, 64, 66, 69], 0.12, 0.5); }
+band('luggage', { chop: 0.6, sweep: 0.5 }); tune('luggage', (t, m) => string(t, m, 0.2, 0.32, -0.15, 0.5, 0.99, 0.6));
+for (const { t, c } of halves('germany')) { tuba(t, CH[c][0] - 12, 0.17); tuba(t + BEAT, CH[c][0] - 5, 0.12); pompe(t + BEAT, CH[c][1], 0.1, 0.11); brush(t + BEAT, 0.07, 0.1); } tune('germany', (t, m, l) => { reed(t, m, l * 0.62, 0.062, -0.2); });
+band('france', { chop: 0.8, sweep: 0.6 }); tune('france', (t, m, l) => { squeeze(t, m, l, 0.026); squeeze(t, m - (m % 12 === 9 ? 5 : 3), l, 0.012, -0.2); });
+band('croatia', { chop: 0.7, sweep: 0.3 }); tune('croatia', (t, m, l) => tremolo(t, m, l)); tune('croatia', (t, m, l) => tremolo(t, m - 5, l, 0.045, 0.4));
+band('romania', { chop: 0.4, sweep: 0.2 }); tune('romania', (t, m, l, i, b) => { cimbalom(t, m, 0.1, -0.2); cimbalom(t, m - 12, 0.05, 0.2); if (b === 1) for (let k = 1; k < 5; k++) cimbalom(t + k * BEAT * 0.2, [m + 1, m, m - 2, m][k - 1], 0.045, -0.3 + k * 0.15); });
+for (const { t, c } of halves('poland')) { piano(t, CH[c][0] - 12, 0.15, 1.1, -0.3); for (const m of CH[c][1]) { piano(t + BEAT * 0.75, m - 0, 0.034, 0.25, -0.1); piano(t + BEAT, m, 0.045, 0.6, -0.1); } } tune('poland', (t, m, l) => { piano(t, m, 0.1, l + 0.5, 0.15); piano(t, m + 12, 0.055, l + 0.4, 0.2); });
+// On the wall every one of them plays a bar and hands over.
+band('wall', { chop: 0.9 }); tune('wall', (t, m, l, i) => [() => reed(t, m, l, 0.055, -0.6), () => squeeze(t, m, l, 0.026, -0.3), () => tremolo(t, m, l, 0.12, 0), () => { cimbalom(t, m, 0.11, 0.3); }, () => { piano(t, m, 0.1, l + 0.3, 0.6); piano(t, m + 12, 0.05, l + 0.3, 0.6); }][i % 5]());
+const everyone = (t, m, l, i, b, k = 1) => { reed(t, m, l, 0.034 * k, -0.6); squeeze(t, m, l, 0.014 * k, 0.55); tremolo(t, m, l, 0.055 * k, 0.1); cimbalom(t, m, 0.045 * k, -0.35); piano(t, m, 0.055 * k, l + 0.3, 0.35); horn(t, m - 12, l, 0.03 * k, 0); };
+{ const all = Math.round((say('points', 2) + 0.9) / HALF); band('points', { chop: 0.7, sweep: 0.8, to: all }); band('points', { chop: 1.15, from: all }); tune('points', (t, m) => vibes(t, m, 0.075, 0.1, 1.2), 0, all); tune('points', everyone, all); for (const { t, c } of halves('points', all)) tuba(t, CH[c][0] - 12, 0.1); }
+// The invoice that is wrong plays it too, a semitone beside the bass.
+band('wrong', { chop: 0, sweep: 0.5, low: 0.8 }); tune('wrong', (t, m, l) => reed(t, m - 12, l, 0.05, 0.1, [1, 0.5, 0.6, 0.2, 0.25], 0.006), 0, 5); tune('wrong', (t, m, l) => reed(t, m - 11, l * 0.8, 0.045, 0.1, [1, 0.5, 0.6, 0.2, 0.25], 0.02), 5, 8); tune('wrong', (t, m) => vibes(t, m - 12, 0.06, 0, 1.6), 8);
+band('wheels', { chop: 0.7, sweep: 0.7 });
+band('through', { chop: 1 }); tune('through', (t, m, l) => horn(t, m - 12, l * 0.7, 0.05, 0.1));
+band('office', { chop: 0.45, sweep: 0.4, low: 0.8 }); tune('office', (t, m) => vibes(t, m, 0.07, 0.15, 1.3));
+const M = S.midnight.start, DONG = say('midnight', 0) + 0.1, CUT = said('midnight', 0) + 0.75, GO = say('midnight', 1) - 0.2, FULL = Math.ceil((said('midnight', 0) + 0.7) / HALF);
+{ const n = Math.round(S.midnight.long / HALF); band('midnight', { from: FULL, to: n - 3, chop: 1.05 }); let i = 0; for (const { t } of halves('midnight', FULL, n - 3)) { const c = [0, 1, 2, 3, 4, 5, 6][i++ % 7]; for (const [b, m, l] of TUNE[c]) everyone(t + b * BEAT, m, l * BEAT * 0.94, 0, b, i < 3 ? 0.6 : 0.95); }
+  const t = M + (n - 3) * HALF; for (const m of [33, 45]) bass(t, m, 0.4); [57, 60, 64, 66, 71].forEach((m, k) => { piano(t + k * 0.05, m, 0.075, 3.4, -0.3 + k * 0.15); vibes(t + 0.3 + k * 0.12, m + 12, 0.05, -0.4 + k * 0.2, 3.2); squeeze(t, m, 1.7, 0.012, 0.2); }); }
+
+// ---- the noises, each at the moment it is seen
+const tick = (at, loud = 0.1, f = 2100, pan = 0) => put(at, 0.035, loud, (t) => noise() * Math.exp(-t * 420) + 0.7 * Math.sin(TAU * f * t) * Math.exp(-t * 260), pan, 0.45);
+const thud = (at, loud = 0.25, f = 70, pan = 0) => put(at, 0.5, loud, (t) => Math.exp(-t * 11) * Math.sin(TAU * f * t * (1 + 0.6 * Math.exp(-t * 30))) + 0.25 * noise() * Math.exp(-t * 60), pan, 0.35);
+const clang = (at, f = 620, loud = 0.12, pan = 0, long = 1.6) => put(at, long, loud, (t) => { let v = 0; for (const [r, a, d] of [[1, 1, 2.4], [2.76, 0.6, 4], [5.4, 0.35, 7], [8.93, 0.2, 12]]) v += a * Math.exp(-t * d) * Math.sin(TAU * f * r * t); return v + 0.4 * noise() * Math.exp(-t * 180); }, pan, 0.5);
+const air = (at, long, loud = 0.09, pan = 0, g0 = 0.05, g1 = 0.4) => { let x = 0, y = 0; put(at, long, loud, (t) => { const k = t / long; x += (g0 + (g1 - g0) * k) * (noise() - x); y += 0.03 * (x - y); return (x - y) * Math.sin(Math.PI * k) ** 1.5 * 1.9; }, pan, 0.4); };
+const chuff = (at, loud = 0.1, pan = 0) => { let x = 0; put(at, 0.26, loud, (t) => { x += 0.22 * (noise() - x); return x * 3 * Math.exp(-t * 13) * Math.min(1, t * 60); }, pan, 0.35); };
+const whistle = (at, long, loud = 0.03, pan = 0.2) => { for (const [i, m] of [76, 79, 83, 86].entries()) { let p = 0; const f = hz(m); put(at, long, loud, (t) => { p += (TAU * f * (1 + 0.012 * Math.min(1, t * 6) - 0.03 * Math.max(0, t - long + 0.25) * 4)) / RATE; return Math.min(1, t * 14) * Math.min(1, (long - t) * 6) * (Math.sin(p) + 0.2 * Math.sin(2 * p) + 0.22 * noise()); }, pan + i * 0.05, 0.8); } };
+const burst = (at, loud = 0.16, pan = 0) => { thud(at, loud * 1.5, 52, pan); let x = 0; put(at + 0.05, 1.6, loud * 0.5, (t) => { x += 0.6 * (noise() - x); return (noise() > 0.965 ? 1.7 : 0.12) * x * Math.exp(-t * 2.6); }, pan, 0.8); };
+const tock = (at, k, loud = 0.16) => tick(at, loud, k % 2 ? 1500 : 1900, 0.05);
+for (let i = 0; i < 8; i++) tock((i + 0.02) / 0.98, i);
+for (const [i, a] of [0, 5.45, 6.4, 7.4, 8.6].entries()) for (let k = 0; k < (i ? 11 : 16); k++) tick(S.board.start + a + k * 0.042 + 0.012 * (k % 3), 0.09, 1200 + (k % 4) * 240, -0.4 + (k % 9) * 0.1);
+{ const d = S.border.start + say('border', 1) + 0.35; for (let i = 0; i < 9; i++) tick(S.border.start + 0.25 + i * 0.6, 0.05, 420, i % 2 ? 0.4 : -0.4); air(d, 0.4, 0.14); thud(d + 0.36, 0.42, 62); clang(d + 0.36, 340, 0.12); clang(d + 0.52, 340, 0.05); }
+{ const a = S.luggage.start + say('luggage', 1); for (const [x, f, p] of [[0.55, 66, -0.4], [1.75, 82, 0], [3.3, 96, -0.4]]) thud(a + x, 0.32, f, p); }
+{ const a = say('germany', 1) - 0.3, g = S.germany.start; for (let i = 0; i < 9; i++) tick(g + 0.2 + i * 0.1, 0.05, 2600, 0.2); for (let t = a - 2.6; t < said('germany', 1) + 0.3; t += 0.043) if ((t * 0.9) % 1 < 0.62) clang(g + t, 1850 + 330 * (Math.round(t / 0.043) % 2), 0.02, 0.15, 0.4); }
+{ const g = S.france.start, a = say('france', 1); air(g + 0.2, 3.4, 0.08, -0.4, 0.02, 0.1); for (const [x, p] of [[0.7, -0.5], [1.05, -0.4], [2.5, 0.4]]) { let q = 0; put(g + x, 0.28, 0.03, (t) => { q += (TAU * (1500 - 1500 * t)) / RATE; return Math.sin(Math.PI * Math.min(1, t / 0.28)) * (Math.sin(q) + 0.4 * Math.sin(2 * q)); }, p, 0.7); } air(g + a - 0.1, 1.3, 0.2, 0, 0.35, 0.03); for (let i = 0; i < 14; i++) { let q = 0; const f = 420 + (i * 137) % 500; put(g + a + 0.7 + i * 0.16, 0.09, 0.035, (t) => { q += (TAU * (f + 2600 * t)) / RATE; return Math.sin(q) * Math.exp(-t * 26); }, -0.4 + (i % 5) * 0.2, 0.5); } }
+for (let i = 0; i < 16; i++) tick(S.croatia.start + 0.25 + i * 0.11 + 0.2, 0.13, 900 + (i % 5) * 170, -0.5 + (i % 8) * 0.14);
+{ const g = S.romania.start, a = say('romania', 1); air(g + 0.05, 1.4, 0.1, 0, 0.03, 0.2); for (let i = 0; i < 6; i++) tick(g + a - 0.2 + i * 0.07, 0.07, 1500 + i * 90, -0.4 + i * 0.16); thud(g + a + 0.5, 0.26, 58); }
+{ const g = S.poland.start, a = say('poland', 1); for (let i = 0; i < 26; i++) thud(g + 0.05 + i * 0.05, 0.05, 90 + (i % 7) * 14, -0.6 + (i % 9) * 0.15); air(g + a - 1.2, 2.2, 0.1, 0, 0.02, 0.3); thud(g + a + 1.9, 0.3, 55); }
+{ const g = S.points.start, sw = say('points', 1) + 0.7, go = say('points', 2) + 0.15; for (let i = 0; i < 14; i++) tick(g + 0.9 + i * 0.16, 0.035, 1700, 0.1); air(g + sw, 0.35, 0.12, 0.4); clang(g + sw + 0.33, 230, 0.2, 0.3, 1.2); thud(g + sw + 0.33, 0.36, 60, 0.3); for (let k = 0; k < 5; k++) tick(g + sw + 0.42 + k * 0.05, 0.12, 700, -0.4 + k * 0.2); whistle(g + go + 0.15, 0.5, 0.012); for (let t = go - 0.3; t < S.points.long; t += 0.3) chuff(g + t, 0.055, Math.sin(t) * 0.3); }
+{ const g = S.wrong.start, b = say('wrong', 2), s = say('wrong', 3); thud(g + b + 0.3, 0.3, 50); { let q = 0; put(g + b + 0.25, 0.42, 0.05, (t) => { q += 131 / RATE; return (q % 1) - 0.5; }, 0, 0.2); } for (let i = 0; i < 9; i++) chuff(g + s + 0.1 + (i * 3.2) / (1 + i * 0.13), 0.09 * (1 - i * 0.06), 0.1 + i * 0.08); }
+{ const g = S.wheels.start, notes = [69, 72, 76, 77, 76, 72, 81]; notes.forEach((m, i) => { const at = g + 0.6 + i * HALF; clang(at, hz(m), 0.17, -0.2 + i * 0.07, 1.8); clang(at, hz(m - 12), 0.05, 0, 1.4); thud(at, 0.12, 120); }); }
+{ const g = S.through.start; for (const [a, p] of [[0.55, 1], [2.7, -1]]) air(g + a - 0.1, 1.7, 0.2, 0.3 * p, 0.06, 0.3); for (let t = 0.05; t < S.through.long; t += 0.6) { thud(g + t, 0.11, 95, -0.3); thud(g + t + 0.13, 0.08, 105, 0.3); } }
+{ const g = S.office.start; clang(g + 0.45, 1980, 0.07, 0.5, 1.8); for (const s of JSON.parse(readFileSync(new URL('data/studio.json', import.meta.url), 'utf8')).slice(2)) tick(g + s.at, s.fade ? 0.12 : 0.1, s.fade ? 600 : 1000 + ((s.at * 97) % 5) * 90, -0.1); clang(g + say('office', 1) + 3.05, 1980, 0.08, 0.5, 2); }
+{ tock(M + DONG - 1, 0); clang(M + DONG, 196, 0.34, 0, 4.5); clang(M + DONG, 98, 0.2, 0, 4); for (const [i, [x, a]] of [[0.27, 0], [0.74, 0.5], [0.5, 1.1], [0.2, 1.9], [0.82, 2.3], [0.42, 3.2], [0.68, 4], [0.25, 4.9], [0.78, 5.7], [0.5, 6.6]].entries()) burst(M + CUT + a, 0.13 * (i < 6 ? 1 : 0.7), x * 1.6 - 0.8);
+  whistle(M + GO + 0.95, 0.55, 0.026, 0); whistle(M + GO + 1.65, 1.1, 0.026, 0); let t = GO + 0.1, gap = 0.62; for (let i = 0; i < 34 && t < S.midnight.long - 1; i++) { chuff(M + t, 0.16 * Math.exp(-i * 0.075), 0); t += gap; gap = Math.max(0.15, gap * 0.9); } }
+
+// ---- the hall: eight echoes that feed each other
+const D = [1427, 1777, 2131, 2503, 2969, 3301, 3697, 4099].map((n) => new Float32Array(n)), at8 = D.map(() => 0), low = D.map(() => 0), L = new Float32Array(N), R = new Float32Array(N);
+for (let i = 0; i < N; i++) { const o = D.map((d, k) => d[at8[k]]); let sum = 0; for (const v of o) sum += v; sum *= 0.25; for (let k = 0; k < 8; k++) { low[k] += 0.4 * (o[k] - sum - low[k]); D[k][at8[k]] = wet[i] * 0.5 + low[k] * 0.85; at8[k] = (at8[k] + 1) % D[k].length; } L[i] = dry[0][i] + (o[0] - o[2] + o[4] - o[6]) * 0.4; R[i] = dry[1][i] + (o[1] - o[3] + o[5] - o[7]) * 0.4; }
+let peak = 0, bad = 0; for (let i = 0; i < N; i++) { if (!Number.isFinite(L[i] + R[i])) bad++; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
+if (bad) throw new Error(`${bad} broken samples`);
+const g = 1.7 / peak, end = (i) => Math.min(1, (N - i) / (0.7 * RATE)), pcm = Buffer.alloc(44 + N * 4);
+pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + N * 4, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(2, 22); pcm.writeUInt32LE(RATE, 24); pcm.writeUInt32LE(RATE * 4, 28); pcm.writeUInt16LE(4, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36); pcm.writeUInt32LE(N * 4, 40);
+for (let i = 0; i < N; i++) for (const [c, x] of [[0, L], [1, R]]) pcm.writeInt16LE(Math.round(Math.tanh(x[i] * g) * 0.9 * end(i) * 32767), 44 + i * 4 + c * 2);
+writeFileSync(process.argv[2] ?? 'build/sound.wav', pcm); console.log('peak before', peak.toFixed(2), 'length', (N / RATE).toFixed(1));

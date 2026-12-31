@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+    <WariantFormularza>3</WariantFormularza>
+    <DataWytworzeniaFa>2026-12-31T12:18:50Z</DataWytworzeniaFa>
+    <SystemInfo>eu-einvoice</SystemInfo>
+  </Naglowek>
+  <Podmiot1>
+    <DaneIdentyfikacyjne>
+      <NIP>5260250274</NIP>
+      <Nazwa>Pracownia Wisła sp. z o.o.</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Marszałkowska 10</AdresL1>
+      <AdresL2>00-590 Warszawa</AdresL2>
+    </Adres>
+  </Podmiot1>
+  <Podmiot2>
+    <DaneIdentyfikacyjne>
+      <NIP>9521234567</NIP>
+      <Nazwa>Kawiarnia Bałtyk</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Długa 5</AdresL1>
+      <AdresL2>80-827 Gdańsk</AdresL2>
+    </Adres>
+    <JST>2</JST>
+    <GV>2</GV>
+  </Podmiot2>
+  <Fa>
+    <KodWaluty>EUR</KodWaluty>
+    <P_1>2027-01-01</P_1>
+    <P_2>FV/2027/01/0001</P_2>
+    <P_13_1>629.40</P_13_1>
+    <P_14_1>144.76</P_14_1>
+    <P_14_1W>618.34</P_14_1W>
+    <P_13_3>58.50</P_13_3>
+    <P_14_3>2.93</P_14_3>
+    <P_14_3W>12.52</P_14_3W>
+    <P_15>835.59</P_15>
+    <KursWalutyZ>4.2715</KursWalutyZ>
+    <Adnotacje>
+      <P_16>2</P_16>
+      <P_17>2</P_17>
+      <P_18>2</P_18>
+      <P_18A>2</P_18A>
+      <Zwolnienie>
+        <P_19N>1</P_19N>
+      </Zwolnienie>
+      <NoweSrodkiTransportu>
+        <P_22N>1</P_22N>
+      </NoweSrodkiTransportu>
+      <P_23>2</P_23>
+      <PMarzy>
+        <P_PMarzyN>1</P_PMarzyN>
+      </PMarzy>
+    </Adnotacje>
+    <RodzajFaktury>VAT</RodzajFaktury>
+    <FaWiersz>
+      <NrWierszaFa>1</NrWierszaFa>
+      <P_7>Projekt menu</P_7>
+      <P_8A>godz.</P_8A>
+      <P_8B>12</P_8B>
+      <P_9A>45.00</P_9A>
+      <P_11>540.00</P_11>
+      <P_12>23</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>2</NrWierszaFa>
+      <P_7>Kawa ziarnista</P_7>
+      <P_8A>kg</P_8A>
+      <P_8B>6</P_8B>
+      <P_9A>14.90</P_9A>
+      <P_11>89.40</P_11>
+      <P_12>23</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>3</NrWierszaFa>
+      <P_7>Książka kucharska</P_7>
+      <P_8A>szt.</P_8A>
+      <P_8B>3</P_8B>
+      <P_9A>19.50</P_9A>
+      <P_11>58.50</P_11>
+      <P_12>5</P_12>
+    </FaWiersz>
+    <Platnosc>
+      <TerminPlatnosci>
+        <Termin>2027-01-31</Termin>
+      </TerminPlatnosci>
+      <FormaPlatnosci>6</FormaPlatnosci>
+      <RachunekBankowy>
+        <NrRB>PL61109010140000071219812874</NrRB>
+      </RachunekBankowy>
+    </Platnosc>
+  </Fa>
+</Faktura>

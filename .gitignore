@@ -5,6 +5,8 @@ vendor/*
 # The Croatian Tax Administration's validators, extension schema and examples: small, no versioned download (see vendor/hr/README.md).
 !vendor/hr/
 dist/
+/build/
+promo/film/build/
 *.log
 *.db
 *.db-shm

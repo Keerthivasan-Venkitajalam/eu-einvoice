@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eu-einvoice. One invoice in, every country's own out.</title>
+<meta name="description" content="Write an e-invoice in the browser and take the file with you: XRechnung, Factur-X, Peppol, eRačun, e-Factura or KSeF FA(3). Nothing you type leaves your computer.">
+<meta property="og:title" content="One invoice in. Every country's own out.">
+<meta property="og:description" content="Write an e-invoice in the browser and take the file with you. Nothing to install, nothing leaves your computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://keerthivasan-venkitajalam.github.io/eu-einvoice/">
+<meta property="og:image" content="https://keerthivasan-venkitajalam.github.io/eu-einvoice/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1a2b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/limelight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="name" href="./">eu-einvoice</a>
+  <nav aria-label="Main"><a href="#departures">Countries</a><a href="#lost">Check a file</a><a href="#run">Run it</a><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice">GitHub</a></nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="say">
+    <p class="when">From 1 January 2027 the rules change in Germany, Poland, Croatia and Slovakia</p>
+    <h1>One invoice in. Every country’s own out.</h1>
+    <p class="lead">Write your invoice, see what is still missing, take the file with you. The page does the work on your computer and sends nothing anywhere.</p>
+    <p class="go"><a class="ticket" href="studio/"><b>Write an invoice</b><span>opens right here</span></a><a class="plain" href="#lost">Check one you received</a></p>
+  </div>
+  <figure class="film" id="film">
+    <video id="v" poster="poster.jpg" preload="metadata" playsinline muted loop width="1080" height="1350" aria-label="The 00:00, a film of two and a half minutes about an invoice that wants to cross Europe">
+      <source src="eu-einvoice.mp4" type="video/mp4">
+      <track kind="captions" src="eu-einvoice.vtt" srclang="en" label="English">
+    </video>
+    <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span>Play with sound</span></button>
+  </figure>
+</section>
+
+<section class="board" id="departures" aria-labelledby="h-dep">
+  <div class="rim"></div>
+  <div class="face">
+    <div class="head"><h2 id="h-dep">Departures</h2><p class="clock" aria-hidden="true"><span id="clock">00:00</span></p></div>
+    <p class="hint">Pick where your invoice is going. The Studio opens with an example you can change.</p>
+    <ul id="rows">
+      <li><a href="studio/#xrechnung"><b data-flap>Deutschland</b><i>XRechnung</i><span>Over €800,000 turnover you issue from 1 January 2027, everyone from 2028.</span></a></li>
+      <li><a href="studio/#en16931"><b data-flap>France</b><i>Factur-X</i><span>Everyone receives. Small businesses issue from 1 September 2027.</span></a></li>
+      <li><a href="studio/#ksef"><b data-flap>Polska</b><i>KSeF FA(3)</i><span>From 1 January 2027 for the smallest firms, too.</span></a></li>
+      <li><a href="studio/#hr"><b data-flap>Hrvatska</b><i>eRačun</i><span>From 1 January 2027 for businesses outside VAT, too.</span></a></li>
+      <li><a href="studio/#peppol"><b data-flap>Slovensko</b><i>Peppol</i><span>Sales at home between VAT payers, from 1 January 2027.</span></a></li>
+      <li><a href="studio/#ro"><b data-flap>România</b><i>e-Factura</i><span>Required between businesses already.</span></a></li>
+      <li><a href="studio/#peppol"><b data-flap>België</b><i>Peppol</i><span>Required between businesses since 1 January 2026.</span></a></li>
+    </ul>
+    <p class="none"><b>Italia</b> and <b>España</b>: no train yet. Their formats are not written here.</p>
+  </div>
+</section>
+
+<section class="wall" aria-labelledby="h-wall">
+  <h2 id="h-wall">Same menu, same coffee, same cookbooks</h2>
+  <p class="lead">One invoice, written for five countries. These are the real files from the film. Open two of them next to each other.</p>
+  <div class="posters">
+    <a href="files/germany-xrechnung.xml" download><img src="posters/de.webp" width="720" height="900" loading="lazy" alt="Poster: a red telephone and a card with the name Jana Petersen and a phone number"><span>Without a name, a phone number and an e-mail address, XRechnung refuses it.</span><em>Take the file</em></a>
+    <a href="files/france-factur-x.xml" download><img src="posters/fr.webp" width="720" height="900" loading="lazy" alt="Poster: an invoice standing in the sea, the upper half a printed page, the lower half code"><span>Factur-X is a page for people, with this file hidden inside it for machines.</span><em>Take the file</em></a>
+    <a href="files/croatia-eracun.xml" download><img src="posters/hr.webp" width="720" height="900" loading="lazy" alt="Poster: a coffee cup with the number 10.83.11 on it, a small boat sailing on the coffee"><span>Everything you sell needs its number from the KPD list. Roasted coffee is 10.83.11.</span><em>Take the file</em></a>
+    <a href="files/romania-e-factura.xml" download><img src="posters/ro.webp" width="720" height="900" loading="lazy" alt="Poster: Bucharest from above, divided into six sectors, the first one lit"><span>For Bucharest, the city field has to say SECTOR1 to SECTOR6.</span><em>Take the file</em></a>
+    <a href="files/poland-ksef-fa3.xml" download><img src="posters/pl.webp" width="720" height="900" loading="lazy" alt="Poster: a red QR code"><span>KSeF takes its own form, FA(3), and prints it with its own code. This one scans.</span><em>Take the file</em></a>
+  </div>
+</section>
+
+<section class="lost" id="lost" aria-labelledby="h-lost">
+  <div class="lamp" aria-hidden="true"></div>
+  <div class="slip" aria-hidden="true">
+    <p><span>The file says</span><b class="red">2,486.56</b></p>
+    <p><span>Its lines add up to</span><b>2,468.56</b></p>
+    <p class="sum"><code>BR-CO-16</code><b class="red">18.00 too much</b></p>
+  </div>
+  <div class="say">
+    <h2 id="h-lost">Got one you don’t trust?</h2>
+    <p class="lead">Drop in the XML, or the PDF with the XML inside. You see it as a normal invoice, its rules are checked and its lines are added up again.</p>
+    <p class="go"><a class="ticket" href="studio/#check"><b>Check a file</b><span>it stays on your computer</span></a><a class="plain" href="files/wrong-by-18-euros.xml" download>Take the wrong one from the film and try it</a></p>
+  </div>
+</section>
+
+<section class="wheels" aria-labelledby="h-wheels">
+  <h2 id="h-wheels">It doesn’t mark its own homework</h2>
+  <p class="lead">Every file type goes through the validators that the authorities and standards bodies publish. When a rule is wrong here, a test goes red.</p>
+  <ul class="plates">
+    <li><b>CEN</b><span>the European standard, EN 16931</span></li>
+    <li><b>OpenPeppol</b><span>Belgium, Slovakia and on</span></li>
+    <li><b>KoSIT</b><span>XRechnung, Germany</span></li>
+    <li><b>Mustang</b><span>Factur-X and ZUGFeRD</span></li>
+    <li><b>Porezna uprava</b><span>eRačun, Croatia</span></li>
+    <li><b>ANAF</b><span>e-Factura, Romania</span></li>
+    <li><b>Min. Finansów</b><span>the FA(3) schema, Poland</span></li>
+    <li class="more"><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice#what-is-verified">What is checked, with which version</a></li>
+  </ul>
+</section>
+
+<section class="run" id="run" aria-labelledby="h-run">
+  <h2 id="h-run">Put it in your own software</h2>
+  <p class="lead">The same engine is a small server. It takes JSON and gives you the file, or tells you in words what is wrong with it.</p>
+  <ol>
+    <li><h3>Start it</h3><p>You need Node 22.5 or newer.</p><pre><code>git clone https://github.com/Keerthivasan-Venkitajalam/eu-einvoice
+cd eu-einvoice
+npm install
+npm run dev</code></pre></li>
+    <li><h3>Send it an invoice</h3><p>In a second terminal, from the same folder.</p><pre><code>curl -X POST localhost:8787/v1/invoices/ubl \
+  -H "content-type: application/json" \
+  -d @docs/invoice.json</code></pre></li>
+    <li><h3>Look around</h3><p>The Studio is at <code>localhost:8787/studio</code>, every call is described at <code>localhost:8787/docs</code>.</p><p><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice#api">The whole API</a>, <a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/blob/main/DEPLOY.md">how to run it for real</a></p></li>
+  </ol>
+</section>
+
+<section class="know" aria-labelledby="h-know">
+  <h2 id="h-know">Before you board</h2>
+  <dl>
+    <div><dt>This page writes and checks. It doesn’t deliver.</dt><dd>You send the file the way your country asks for: through a Peppol provider, KSeF, ANAF, an approved platform in France, an intermediary in Croatia. In Germany an e-mail will do.</dd></div>
+    <div><dt>“Try sending” is a rehearsal.</dt><dd>It shows what would happen. Real sending needs the server and your own access.</dd></div>
+    <div><dt>Poland’s code comes with the number.</dt><dd>The file for KSeF is complete. The printed QR code is made by the server, and KSeF hands out the number afterwards.</dd></div>
+    <div><dt>Not tax advice.</dt><dd>The dates on the board were checked on 31 December 2026. If one matters to you, look it up at your tax office.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer>
+  <a class="ticket" href="studio/"><b>Write an invoice</b><span>all aboard</span></a>
+  <p><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice">Source</a><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/tree/main/promo/film">How the film was made</a><a href="https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/issues">Something wrong?</a></p>
+</footer>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+1
+00:00:02,550 --> 00:00:04,520
+One minute to midnight.
+
+2
+00:00:04,550 --> 00:00:06,830
+The thirty-first of December.
+
+3
+00:00:08,049 --> 00:00:12,479
+At midnight, the rules for invoices change in four countries.
+
+4
+00:00:12,509 --> 00:00:13,499
+Germany.
+
+5
+00:00:13,529 --> 00:00:14,510
+Poland.
+
+6
+00:00:14,540 --> 00:00:15,670
+Croatia.
+
+7
+00:00:15,700 --> 00:00:17,160
+Slovakia.
+
+8
+00:00:18,550 --> 00:00:22,040
+You can cross half of Europe without showing a passport.
+
+9
+00:00:22,069 --> 00:00:24,029
+An invoice can’t.
+
+10
+00:00:25,849 --> 00:00:27,710
+This is one invoice.
+
+11
+00:00:27,740 --> 00:00:32,310
+A menu for a café, six kilos of coffee, and three cookbooks.
+
+12
+00:00:32,340 --> 00:00:33,940
+Not much luggage.
+
+13
+00:00:35,850 --> 00:00:38,510
+Germany wants a name and a phone number.
+
+14
+00:00:38,540 --> 00:00:41,019
+In case somebody would like to talk about it.
+
+15
+00:00:42,950 --> 00:00:45,780
+France wants a beautiful page.
+
+16
+00:00:45,930 --> 00:00:49,230
+And the same invoice again, hidden inside it.
+
+17
+00:00:51,350 --> 00:00:54,160
+Croatia wants to know what coffee is.
+
+18
+00:00:54,190 --> 00:00:57,320
+Coffee is ten, eighty-three, eleven.
+
+19
+00:00:59,750 --> 00:01:02,550
+Romania has never heard of Bucharest.
+
+20
+00:01:02,580 --> 00:01:04,030
+It wants the sector.
+
+21
+00:01:04,060 --> 00:01:05,120
+One word.
+
+22
+00:01:05,150 --> 00:01:06,700
+In capitals.
+
+23
+00:01:08,350 --> 00:01:10,429
+And Poland looked at all of this,
+
+24
+00:01:10,460 --> 00:01:11,999
+and wrote its own.
+
+25
+00:01:15,050 --> 00:01:16,180
+Same menu.
+
+26
+00:01:16,210 --> 00:01:17,400
+Same coffee.
+
+27
+00:01:17,430 --> 00:01:19,670
+Five different invoices.
+
+28
+00:01:21,050 --> 00:01:22,580
+So write it once.
+
+29
+00:01:22,610 --> 00:01:25,330
+eu-einvoice moves the points.
+
+30
+00:01:25,360 --> 00:01:29,670
+One invoice goes in, and every country gets the one it asked for.
+
+31
+00:01:32,950 --> 00:01:35,070
+It reads the ones you receive, too.
+
+32
+00:01:35,100 --> 00:01:38,710
+This one wants two thousand, four hundred and eighty-six euros.
+
+33
+00:01:38,740 --> 00:01:41,700
+Its own lines add up to eighteen less.
+
+34
+00:01:41,730 --> 00:01:43,960
+This one stays on the platform.
+
+35
+00:01:45,050 --> 00:01:47,300
+And it doesn’t mark its own homework.
+
+36
+00:01:47,330 --> 00:01:52,000
+The files are tested against the official rulebooks, country by country.
+
+37
+00:01:54,450 --> 00:01:56,839
+It doesn’t stop in Italy or Spain.
+
+38
+00:01:56,869 --> 00:01:58,140
+Not yet.
+
+39
+00:01:59,550 --> 00:02:01,399
+There is nothing to install.
+
+40
+00:02:01,429 --> 00:02:05,389
+Open the page, write your invoice, take the file with you.
+
+41
+00:02:05,839 --> 00:02:08,449
+Nothing you type leaves your computer.
+
+42
+00:02:10,549 --> 00:02:11,839
+Midnight.
+
+43
+00:02:13,289 --> 00:02:14,819
+Doors closing.

@@ -1,27 +1,17 @@
 // Builds dist/studio-demo.html: Invoice Studio with the engine compiled into the
 // page. One file, no server, no network requests; host it anywhere or open it
-// from disk. Only Factur-X PDF generation is missing (it needs the server's fonts).
+// from disk. The fonts of the PDF are inside it, which is most of its size.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { build } from 'esbuild';
-
-// Node built-ins the browser paths never call. Reaching one is a bug, so say which.
-const stub = (name) => `const fail = () => { throw new Error('${name} is not available in the browser build'); };
-export const timingSafeEqual = fail, createHash = fail, createPrivateKey = fail, createCipheriv = fail, publicEncrypt = fail, randomBytes = fail, sign = fail;
-export const constants = {}, promises = {};
-export class DatabaseSync { constructor() { fail(); } }
-export class X509Certificate { constructor() { fail(); } }`;
 
 const browserOnly = {
   name: 'browser-only',
   setup(b) {
-    b.onResolve({ filter: /^node:/ }, (a) => ({ path: a.path, namespace: 'node-stub' }));
-    b.onLoad({ filter: /.*/, namespace: 'node-stub' }, (a) => ({ contents: stub(a.path) }));
-    // Pages and the PDF writer belong to the server.
-    b.onResolve({ filter: /^\.\/(docs|studio|openapi|facturx)$/ }, (a) => ({ path: a.path, namespace: 'server-only' }));
-    b.onLoad({ filter: /.*/, namespace: 'server-only' }, () => ({
-      contents: `export const DOCS_HTML = '', STUDIO_HTML = '', OPENAPI = {};
-export const toFacturX = () => { throw new Error('Factur-X PDFs need the server'); };`,
-    }));
+    b.onResolve({ filter: /^node:/ }, () => ({ path: join(import.meta.dirname, 'browser-node.mjs') }));
+    // The pages belong to the server.
+    b.onResolve({ filter: /^\.\/(docs|studio|openapi)$/ }, (a) => ({ path: a.path, namespace: 'server-only' }));
+    b.onLoad({ filter: /.*/, namespace: 'server-only' }, () => ({ contents: `export const DOCS_HTML = '', STUDIO_HTML = '', OPENAPI = {};` }));
   },
 };
 
@@ -34,6 +24,9 @@ const engine = await bundle({
   format: 'iife',
   minify: true,
   plugins: [browserOnly],
+  loader: { '.ttf': 'binary', '.icc': 'binary' },
+  define: { 'process.env.ASSETS_DIR': '""' },
+  logOverride: { 'empty-import-meta': 'silent' },
 });
 const { STUDIO_HTML } = await import(
   `data:text/javascript;base64,${Buffer.from(await bundle({ entryPoints: ['src/studio.ts'], format: 'esm' })).toString('base64')}`

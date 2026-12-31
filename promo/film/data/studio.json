@@ -1,0 +1,97 @@
+[
+ {
+  "file": "studio-00.jpg",
+  "at": 0,
+  "fade": false
+ },
+ {
+  "file": "studio-01.jpg",
+  "at": 2.58,
+  "fade": false
+ },
+ {
+  "file": "studio-02.jpg",
+  "at": 3.38,
+  "fade": true
+ },
+ {
+  "file": "studio-03.jpg",
+  "at": 3.45,
+  "fade": false
+ },
+ {
+  "file": "studio-04.jpg",
+  "at": 3.52,
+  "fade": false
+ },
+ {
+  "file": "studio-05.jpg",
+  "at": 3.59,
+  "fade": false
+ },
+ {
+  "file": "studio-06.jpg",
+  "at": 3.66,
+  "fade": false
+ },
+ {
+  "file": "studio-07.jpg",
+  "at": 3.73,
+  "fade": false
+ },
+ {
+  "file": "studio-08.jpg",
+  "at": 3.8,
+  "fade": false
+ },
+ {
+  "file": "studio-09.jpg",
+  "at": 3.87,
+  "fade": false
+ },
+ {
+  "file": "studio-10.jpg",
+  "at": 3.94,
+  "fade": false
+ },
+ {
+  "file": "studio-11.jpg",
+  "at": 4.1,
+  "fade": false
+ },
+ {
+  "file": "studio-12.jpg",
+  "at": 4.19,
+  "fade": false
+ },
+ {
+  "file": "studio-13.jpg",
+  "at": 4.28,
+  "fade": false
+ },
+ {
+  "file": "studio-14.jpg",
+  "at": 4.37,
+  "fade": false
+ },
+ {
+  "file": "studio-15.jpg",
+  "at": 4.46,
+  "fade": false
+ },
+ {
+  "file": "studio-16.jpg",
+  "at": 4.61,
+  "fade": false
+ },
+ {
+  "file": "studio-17.jpg",
+  "at": 4.96,
+  "fade": true
+ },
+ {
+  "file": "studio-18.jpg",
+  "at": 5.68,
+  "fade": true
+ }
+]

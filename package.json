@@ -1,6 +1,6 @@
 {
   "name": "eu-einvoice",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Peppol BIS Billing 3.0 / EN 16931 e-invoicing engine and API: JSON in, validated UBL out.",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "node scripts/build.mjs",
     "build:demo": "node scripts/build-demo.mjs",
+    "build:site": "npm run build:demo && node scripts/build-site.mjs",
     "start": "node --disable-warning=ExperimentalWarning --enable-source-maps dist/server.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

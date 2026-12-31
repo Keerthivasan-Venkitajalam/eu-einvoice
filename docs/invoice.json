@@ -1,0 +1,74 @@
+{
+  "profile": "peppol",
+  "number": "2027-001",
+  "issueDate": "2027-01-01",
+  "dueDate": "2027-01-31",
+  "currency": "EUR",
+  "seller": {
+    "name": "Atelier Lumière BV",
+    "vatId": "BE0123456749",
+    "address": {
+      "street": "Rue de la Loi 16",
+      "city": "Brussel",
+      "postalCode": "1000",
+      "country": "BE"
+    },
+    "endpoint": {
+      "scheme": "0208",
+      "id": "0123456749"
+    }
+  },
+  "buyer": {
+    "name": "Café De Kroon NV",
+    "vatId": "BE0765432146",
+    "address": {
+      "street": "Grote Markt 1",
+      "city": "Gent",
+      "postalCode": "9000",
+      "country": "BE"
+    },
+    "endpoint": {
+      "scheme": "0208",
+      "id": "0765432146"
+    }
+  },
+  "delivery": {
+    "date": "2027-01-01"
+  },
+  "payment": {
+    "meansCode": "30",
+    "iban": "BE68539007547034"
+  },
+  "lines": [
+    {
+      "name": "Menu design",
+      "quantity": 12,
+      "unitCode": "HUR",
+      "unitPrice": 45,
+      "vat": {
+        "category": "S",
+        "rate": 21
+      }
+    },
+    {
+      "name": "Coffee beans",
+      "quantity": 6,
+      "unitCode": "KGM",
+      "unitPrice": 14.9,
+      "vat": {
+        "category": "S",
+        "rate": 6
+      }
+    },
+    {
+      "name": "Cookbook",
+      "quantity": 3,
+      "unitPrice": 19.5,
+      "vat": {
+        "category": "S",
+        "rate": 6
+      }
+    }
+  ],
+  "buyerReference": "PO-7"
+}

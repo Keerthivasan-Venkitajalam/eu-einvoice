@@ -1,0 +1,51 @@
+{
+ "due": "2468.56",
+ "more": "2486.56",
+ "totals": {
+  "lineExtension": "2059.96",
+  "allowanceTotal": "0.00",
+  "chargeTotal": "0.00",
+  "taxExclusive": "2059.96",
+  "taxTotal": "408.60",
+  "taxInclusive": "2468.56",
+  "prepaid": "0.00",
+  "payable": "2468.56",
+  "vatBreakdown": [
+   {
+    "category": "S",
+    "rate": 21,
+    "taxable": "1900.00",
+    "tax": "399.00"
+   },
+   {
+    "category": "S",
+    "rate": 6,
+    "taxable": "159.96",
+    "tax": "9.60"
+   }
+  ],
+  "lines": [
+   {
+    "id": "1",
+    "net": "1900.00"
+   },
+   {
+    "id": "2",
+    "net": "159.96"
+   }
+  ]
+ },
+ "verdict": {
+  "valid": false,
+  "errors": [
+   {
+    "rule": "BR-CO-16",
+    "path": "PayableAmount",
+    "message": "The file says 2486.56, but its lines add up to 2468.56."
+   }
+  ],
+  "warnings": [],
+  "syntax": "ubl",
+  "profile": "peppol"
+ }
+}

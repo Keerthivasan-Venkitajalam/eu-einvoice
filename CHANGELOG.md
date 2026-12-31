@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-31
+
+### Added
+- Studio: Poland. It writes the FA(3) file for KSeF, with an example in złoty, and checks Poland's own rules while you type. On a server with the KSeF channel, Send hands it in.
+- Studio in the browser (`npm run build:demo`): Factur-X PDFs and FA(3), without a server. The files are byte for byte what the server writes. The fonts are inside, so the page is now about 3.3 MB.
+- `/v1/invoices/validate?format=ksef` checks an invoice for Poland.
+- `/studio#ksef` and the other formats open an example of that format, `/studio#check` the file check. A draft of your own is never replaced.
+- A website with a film, the invoices from the film, and the Studio at `/studio/`.
+
+### Changed
+- For a French business the Studio starts with Factur-X, for a Polish one with KSeF.
+
 ### Fixed
 - Building the ARM image could hang: npm crashed under emulation. The bundle is now built on the building machine's own processor, and only the finished files go into each image.
 

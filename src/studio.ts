@@ -262,7 +262,8 @@ main{padding:18px 14px 110px}.parties{grid-template-columns:1fr}.top .title{flex
             <label><input type="radio" name="fmt" value="paper" checked><span>Invoice</span></label>
             <label><input type="radio" name="fmt" value="ubl"><span>UBL</span></label>
             <label><input type="radio" name="fmt" value="cii"><span>CII</span></label>
-            <label data-server><input type="radio" name="fmt" value="facturx"><span>PDF</span></label>
+            <label><input type="radio" name="fmt" value="fa3"><span>FA(3)</span></label>
+            <label><input type="radio" name="fmt" value="facturx"><span>PDF</span></label>
           </fieldset>
           <p class="hint" id="fmt-hint" style="margin:0 0 10px"></p>
           <div class="preview" id="preview"></div>
@@ -341,7 +342,8 @@ const FORMATS = [
   ['xrechnung', 'XRechnung (Germany)', 'For public authorities in Germany. German businesses accept it too.'],
   ['ro', 'e-Factura (Romania)', 'For the Romanian tax authority, ANAF.'],
   ['hr', 'eRačun (Croatia)', 'For Croatia. This page writes the file; your information intermediary signs and delivers it.'],
-  ['en16931', 'European standard (EN 16931)', 'Plain EN 16931, which Factur-X and ZUGFeRD PDFs are based on.'],
+  ['ksef', 'KSeF FA(3) (Poland)', 'For Poland. This page writes the file that is handed in to KSeF.'],
+  ['en16931', 'Factur-X, ZUGFeRD (EN 16931)', 'For France and Germany: a normal PDF with the invoice inside it as data.'],
 ];
 const VAT = [['S', 'With VAT'], ['Z', 'Zero rate'], ['E', 'Exempt'], ['AE', 'Reverse charge'], ['K', 'Sale to another EU country'], ['G', 'Export outside the EU'], ['O', 'Outside VAT']];
 const HR_KINDS = [['HR:E', 'Exempt from VAT'], ['HR:POVNAK', 'Deposit (povratna naknada)'], ['HR:PP', 'Consumption tax (porez na potrošnju)'], ['HR:PPMV', 'Motor vehicle tax (PPMV)'], ['HR:N', 'Other amount passed on']];
@@ -403,6 +405,13 @@ const EXAMPLES = {
     payment: { iban: 'HR1210010051863000160', reference: 'HR00 2027-14' },
     lines: [{ name: 'Izrada jelovnika i plakata', quantity: 12, unitCode: 'HUR', unitPrice: 45, vat: S(25), classifications: [{ scheme: 'CG', code: '74.12.11' }] }, { name: 'Kava u zrnu', quantity: 6, unitCode: 'KGM', unitPrice: 14.9, vat: S(13), classifications: [{ scheme: 'CG', code: '10.83.11' }] }],
   }),
+  ksef: () => ({
+    profile: 'ksef', number: 'FV/' + new Date().getFullYear() + '/0042', ...dates(), currency: 'PLN', orderReference: 'ZAM-778', delivery: { date: iso(new Date()) },
+    seller: { name: 'Pracownia Wisła sp. z o.o.', vatId: 'PL5260250274', address: { street: 'ul. Marszałkowska 10', city: 'Warszawa', postalCode: '00-590', country: 'PL' } },
+    buyer: { name: 'Hurtownia Bałtyk S.A.', vatId: 'PL9521234567', address: { street: 'ul. Długa 5', city: 'Gdańsk', postalCode: '80-827', country: 'PL' } },
+    payment: { iban: 'PL61109010140000071219812874', terms: '14 dni' },
+    lines: [{ name: 'Projekt graficzny', quantity: 12, unitCode: 'HUR', unitPrice: 180, vat: S(23) }, { name: 'Katalog drukowany', quantity: 200, unitCode: 'C62', unitPrice: 4.35, vat: S(8) }],
+  }),
   en16931: () => ({
     profile: 'en16931', number: 'FX-' + new Date().getFullYear() + '-0001', ...dates(), currency: 'EUR', orderReference: 'PO-4711', delivery: { date: iso(new Date()) },
     seller: { name: 'Atelier du Quai SARL', vatId: 'FR83404833048', companyId: '404833048', address: { street: '8 quai Saint-Antoine', city: 'Lyon', postalCode: '69002', country: 'FR' } },
@@ -422,7 +431,7 @@ const nextNumber = (n) => (/\d/.test(n) ? n.replace(/(\d+)(?!.*\d)/, (d) => Stri
 function fresh() {
   const mine = inv && !isExample() ? inv : null;
   const cc = mine ? sellerCountry() : home();
-  const profile = mine ? mine.profile : { HR: 'hr', RO: 'ro' }[cc] || 'peppol';
+  const profile = mine ? mine.profile : { HR: 'hr', RO: 'ro', PL: 'ksef', FR: 'en16931' }[cc] || 'peppol';
   // Croatia numbers per premises and till (12-P1-1): the running number comes first there.
   const number = !mine ? '' : profile === 'hr' ? String(mine.number || '').replace(/^\d+/, (d) => String(Number(d) + 1)) : nextNumber(String(mine.number || ''));
   return {
@@ -663,6 +672,10 @@ function fill(root) {
   }
   $('#cash').checked = !!inv.cashAccounting;
 }
+/** The files each format can be had as. The first one is what Download gives. */
+const filesOf = (profile) => ({ hr: ['ubl'], ksef: ['fa3'], en16931: ['facturx', 'cii', 'ubl'] })[profile] || ['ubl', 'cii', 'facturx'];
+/** What the engine is sent. KSeF is a way to write an invoice down, not a profile of the European standard. */
+const wire = () => (inv.profile === 'ksef' ? { ...inv, profile: 'en16931' } : inv);
 /** Shows the fields this kind of invoice needs, and those that hold a value or a problem. */
 function adapt() {
   for (const r of rules) {
@@ -680,11 +693,11 @@ function adapt() {
   $('label[for=' + idOf('buyerReference') + ']').textContent = profile === 'xrechnung' ? 'Leitweg-ID or reference' : "Customer's reference";
   $('#due-k').textContent = credit() ? 'To refund' : 'To pay';
   $('#example').hidden = !isExample();
-  for (const r of $$('input[name=fmt]')) if (r.value !== 'paper') r.closest('label').hidden = profile === 'hr' && r.value !== 'ubl';
+  for (const r of $$('input[name=fmt]')) if (r.value !== 'paper') r.closest('label').hidden = !filesOf(profile).includes(r.value);
   if ($('input[name=fmt]:checked').closest('label').hidden) $('input[name=fmt][value=paper]').checked = true;
-  $('.seg').style.gridTemplateColumns = 'repeat(' + $$('.seg label').filter((l) => !l.hidden && !(DEMO && l.hasAttribute('data-server'))).length + ',1fr)';
-  $('#send').hidden = profile === 'hr';
-  $('#save').className = 'btn ' + (profile === 'hr' ? 'primary' : 'plain');
+  $('.seg').style.gridTemplateColumns = 'repeat(' + $$('.seg label').filter((l) => !l.hidden).length + ',1fr)';
+  $('#send').hidden = profile === 'hr' || (DEMO && profile === 'ksef');
+  $('#save').className = 'btn ' + ($('#send').hidden ? 'primary' : 'plain');
 }
 const touched = new Set();
 $('#form').addEventListener('focusout', (e) => { const p = e.target.dataset && e.target.dataset.path; if (p) { if (/\.(vatId|bic)$/.test(p)) e.target.value = getPath(inv, p) || ''; touched.add(p); markIssues(); } });
@@ -758,7 +771,7 @@ async function api(path, opts = {}) {
   return res;
 }
 if (!DEMO) fetch('/health').then((r) => r.json()).then((r) => { sandbox = r.transport === 'sandbox'; sendLabel(); }).catch(() => {});
-function sendLabel() { $('#send').textContent = sandbox && inv.profile !== 'ro' ? 'Try sending' : 'Send'; }
+function sendLabel() { $('#send').textContent = sandbox && !['ro', 'ksef'].includes(inv.profile) ? 'Try sending' : 'Send'; }
 
 // ---- checking as you type ------------------------------------------------------
 let issues = [];
@@ -797,7 +810,7 @@ async function validate() {
   const now = inv;
   let r;
   try {
-    const res = await api('/v1/invoices/validate', { json: inv });
+    const res = await api('/v1/invoices/validate' + (inv.profile === 'ksef' ? '?format=ksef' : ''), { json: wire() });
     r = await res.json();
     if (!res.ok) throw new Error(res.status === 401 ? 'The server needs an API key.' : r.error || res.statusText);
   } catch (e) {
@@ -942,7 +955,7 @@ for (const d of $$('dialog')) d.addEventListener('click', (e) => { if (e.target 
 let output = null; // { blob, name, text }
 let pdfUrl = '';
 const fmt = () => $('input[name=fmt]:checked').value;
-const HINT = { paper: '', ubl: 'The XML file that Peppol, XRechnung, Romania and Croatia exchange.', cii: 'The other XML of the European standard; it is what sits inside Factur-X and ZUGFeRD.', facturx: 'Factur-X / ZUGFeRD: a normal PDF with the XML inside.' };
+const HINT = { paper: '', ubl: 'The XML file that Peppol, XRechnung, Romania and Croatia exchange.', cii: 'The other XML of the European standard; it is what sits inside Factur-X and ZUGFeRD.', facturx: 'Factur-X / ZUGFeRD: a normal PDF with the XML inside.', fa3: 'The XML that KSeF takes, in the schema of the Polish Ministry of Finance.' };
 for (const r of $$('input[name=fmt]')) r.addEventListener('change', preview);
 function showPreview(node, out) {
   output = out || null;
@@ -968,7 +981,7 @@ function highlightXml(xml) {
 }
 const fileName = () => String(inv.number || 'invoice').replace(/[^\w.-]+/g, '_');
 async function make(kind) {
-  const res = await api({ ubl: '/v1/invoices/ubl', cii: '/v1/invoices/cii', facturx: '/v1/invoices/facturx' }[kind], { json: inv });
+  const res = await api({ ubl: '/v1/invoices/ubl', cii: '/v1/invoices/cii', facturx: '/v1/invoices/facturx', fa3: '/v1/invoices/ksef' }[kind], { json: wire() });
   if (!res.ok) { const r = await res.json().catch(() => ({})); const x = r.errors && r.errors[0]; throw new Error(x ? (labelOf(x.path) ? labelOf(x.path) + ': ' : '') + x.message : r.error || 'This format could not be made.'); }
   const blob = await res.blob();
   return kind === 'facturx' ? { blob, name: fileName() + '.pdf' } : { blob, name: fileName() + (kind === 'cii' ? '-cii' : '') + '.xml', text: await blob.text() };
@@ -994,14 +1007,14 @@ $('#download').addEventListener('click', () => output && saveFile(output.blob, o
 $('#copy').addEventListener('click', async () => { if (!output || !output.text) return; try { await navigator.clipboard.writeText(output.text); toast('Copied'); } catch { toast('This browser does not allow copying here. Use Download.'); } });
 $('#save').addEventListener('click', async () => {
   if (!complete()) return;
-  try { const out = await make(['cii', 'facturx'].includes(fmt()) ? fmt() : 'ubl'); saveFile(out.blob, out.name); toast('Saved ' + out.name); } catch (e) { toast(e.message); }
+  try { const out = await make(fmt() === 'paper' ? filesOf(inv.profile)[0] : fmt()); saveFile(out.blob, out.name); toast('Saved ' + out.name); } catch (e) { toast(e.message); }
 });
 
 // ---- sending and tracking --------------------------------------------------------
 let pendingKey = '';
 $('#send').addEventListener('click', () => {
   if (!complete()) return;
-  const test = sandbox && inv.profile !== 'ro';
+  const test = sandbox && !['ro', 'ksef'].includes(inv.profile);
   $('#confirm-h').textContent = test ? 'Try sending this invoice?' : 'Send this invoice?';
   $('#confirm-p').textContent = inv.number + ' to ' + inv.buyer.name + ', ' + money(totals && totals.payable) + '. ' + (test ? 'This is a rehearsal: the delivery is simulated and your customer receives nothing.' : 'It goes to your customer and cannot be taken back; a mistake is corrected with a credit note.');
   $('#confirm-go').textContent = test ? 'Try it' : 'Send';
@@ -1013,7 +1026,7 @@ $('#confirm-go').addEventListener('click', async () => {
   btn.disabled = true;
   pendingKey = pendingKey || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
   try {
-    const res = await api('/v1/invoices/send', { json: inv, headers: { 'idempotency-key': pendingKey } });
+    const res = await api('/v1/invoices/send' + (inv.profile === 'ksef' ? '?channel=ksef' : ''), { json: wire(), headers: { 'idempotency-key': pendingKey } });
     const r = await res.json();
     if (!res.ok) { toast('Not sent. ' + (r.error || (r.errors && r.errors[0] && r.errors[0].message) || '')); return; }
     pendingKey = '';
@@ -1154,8 +1167,12 @@ $('#c-edit').addEventListener('click', () => {
 let toastTimer = 0;
 function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 4200); }
 
+// A link can ask for a format or for the file check: /studio#ksef, /studio#check. A draft of your own is never replaced.
+const door = location.hash.slice(1);
+if (EXAMPLES[door] && isExample()) inv = EXAMPLES[door]();
 restart();
 loadSent();
+if (door === 'check') show('check');
 </script>
 </body>
 </html>`;

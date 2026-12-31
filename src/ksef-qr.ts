@@ -9,7 +9,12 @@ export type KsefEnv = 'test' | 'demo' | 'prod';
 export const KSEF_QR_HOST: Record<KsefEnv, string> = { test: 'qr-test.ksef.mf.gov.pl', demo: 'qr-demo.ksef.mf.gov.pl', prod: 'qr.ksef.mf.gov.pl' };
 export type KsefContextType = 'Nip' | 'InternalId' | 'NipVatUe' | 'PeppolId';
 
-const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64url');
+// Without Buffer, because this also runs in the browser build of the Studio.
+const b64url = (b: Uint8Array) =>
+  btoa(String.fromCharCode(...b))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 /** SHA-256 of the invoice file exactly as sent to KSeF, Base64URL ("wyróżnik pliku faktury"). */
 export function invoiceFileHash(xml: string | Uint8Array): string {

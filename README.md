@@ -2,11 +2,11 @@
 
 # eu-einvoice
 
-### One JSON invoice, every format the EU mandates
+### One invoice in. Every country's own out.
 
 Peppol BIS, XRechnung, Factur-X/ZUGFeRD, Croatia's eRačun, Romania's CIUS-RO and Poland's KSeF FA(3), checked against the official validators, with an Invoice Studio front end.
 
-[![version](https://img.shields.io/badge/version-1.5.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.6.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -15,9 +15,13 @@ Peppol BIS, XRechnung, Factur-X/ZUGFeRD, Croatia's eRačun, Romania's CIUS-RO an
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/eu-einvoice/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/eu-einvoice/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/eu-einvoice)
 
-**[Try the Studio](https://keerthivasan-venkitajalam.github.io/eu-einvoice/)** • [Studio](#invoice-studio) • [Verified](#what-is-verified) • [API](#api) • [Run](#run) • [Limits](#what-this-is-not-yet)
+**[Write an invoice](https://keerthivasan-venkitajalam.github.io/eu-einvoice/studio/)** • [Website](https://keerthivasan-venkitajalam.github.io/eu-einvoice/) • [Studio](#invoice-studio) • [Verified](#what-is-verified) • [API](#api) • [Run](#run) • [Limits](#what-this-is-not-yet)
 
 </div>
+
+https://github.com/user-attachments/assets/22552a1b-c69a-4c04-b6f7-6d0b7ae85c67
+
+The 00:00, 2:24 with sound. [How it was made](promo/film/WHY.md)
 
 ---
 
@@ -34,7 +38,7 @@ JSON in, validated **EN 16931** e-invoices out, in every format below:
 | Peppol post-award (buyer → seller) | Peppol Invoice Response 3.1 (T111): received, in process, under query, conditionally accepted, rejected, approved, paid, with reasons and requested actions | `POST /v1/invoice-responses`; `POST /v1/inbound/invoice-response` |
 | Inbound, any EN 16931 syntax | UBL, CII or a Factur-X / ZUGFeRD PDF → JSON, rules and recomputed totals | `POST /v1/inbound/validate` |
 
-#### What the law asks for (checked 28 December 2026)
+#### What the law asks for (checked 31 December 2026)
 
 | Country | Now | Next |
 |---|---|---|
@@ -62,7 +66,7 @@ Open `/studio` on any running server. It starts with a finished example, so ther
 
 - **The invoice as your customer sees it** is on the right and changes as you type, with the UBL, the CII and the Factur-X PDF one click away. It prints on one clean page.
 - **Every rule is checked while you type.** Empty fields are listed as "to fill in", mistakes as "to correct". Each is written in plain words, links to its field, and shows the official rule number for whoever needs it.
-- **Five finished examples**: Belgium, Germany, France, Croatia and Romania. The form shows only the fields that format needs.
+- **Six finished examples**: Belgium, Germany, France, Croatia, Romania and Poland. A link can open one: `/studio#ksef`, `/studio#hr`, `/studio#check`. The form shows only the fields that format needs.
 - **Numbers can be typed as usual.** `1.250,50`, `0,45` and `BE 0123.456.749` are all understood, and the electronic address follows from the VAT number.
 - **Next invoice** keeps your business details and counts the number on.
 - Light and dark, phone and desktop, keyboard and screen reader.
@@ -84,11 +88,11 @@ The Studio is one self-contained page under a strict Content-Security-Policy. It
 
 #### The Studio without a server
 
-`npm run build:demo` writes `dist/studio-demo.html`: the same Studio with the engine compiled into the page. It is one file of about 1 MB (a quarter of it the Croatian product codes) that makes no network requests, so you can open it from disk or put it on any static host. Composing, rule checks, UBL, CII, checking received files (Factur-X PDFs included) and sandbox sending all work. Only generating Factur-X PDFs still needs the server. A test checks that it returns byte-identical results to the server for every invoice in the fixtures.
+[Open it](https://keerthivasan-venkitajalam.github.io/eu-einvoice/studio/), or make it yourself: `npm run build:demo` writes `dist/studio-demo.html`, the same Studio with the engine compiled into the page. It is one file of about 3.3 MB (the fonts of the PDF are inside) that makes no network requests, so you can open it from disk or put it on any static host. Composing, rule checks and every file work as on a server: UBL, CII, the Factur-X PDF and Poland's FA(3), byte for byte the same, which a test checks. Received files are checked there, too. Sending is a rehearsal.
 
 ## What is verified
 
-The test suite (415 tests) checks generated invoices against the official artefacts, not just against itself:
+The test suite (417 tests) checks generated invoices against the official artefacts, not just against itself:
 
 | Check | Source |
 |---|---|
@@ -125,7 +129,7 @@ Croatia (`hr`) needs a time of issue (`issueTime`), the person issuing the invoi
 
 | Method | Path | Does |
 |---|---|---|
-| POST | `/v1/invoices/validate` | Business-rule check plus computed totals (`draftTotals` while the invoice is still incomplete) |
+| POST | `/v1/invoices/validate` | `?format=ksef` adds Poland's rules. Business-rule check plus computed totals (`draftTotals` while the invoice is still incomplete) |
 | POST | `/v1/invoices/ubl` | UBL XML (`?format=json` for `{ xml, totals }`); 422 with rule ids if invalid |
 | POST | `/v1/invoices/cii` | UN/CEFACT CII D16B XML, same options |
 | POST | `/v1/invoices/facturx` | Factur-X / ZUGFeRD PDF: a designed A4 invoice in Inter, PDF/A-3b, with `factur-x.xml` attached. `?profile=MINIMUM\|BASIC-WL\|BASIC\|EN16931\|EXTENDED` (default EN16931) |
